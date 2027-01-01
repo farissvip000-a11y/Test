@@ -695,7 +695,89 @@
     });
     return out.sort(function (a, b) { return a.length - b.length || (a < b ? -1 : 1); }).slice(0, limit || 5);
   }
-  var arIndex = null, arIndexSize = -1;
+  /* Arabic -> English reverse index («كلية» finds kidney), rebuilt
+     only when the dictionary grows (chunk merge). Single-word senses
+     go to arIndex, multi-word senses («الضفيرة العضدية») to
+     arPhraseIndex for longest-match sentence fallback. First entry
+     wins, exactly as the original reverse lookup behaved. */
+  var arIndex = null, arPhraseIndex = null, arIndexSize = -1;
+  function buildArIndex() {
+    var size = Object.keys(DICT).length;
+    if (arIndex && arIndexSize === size) return;
+    arIndex = {}; arPhraseIndex = {}; arIndexSize = size;
+    Object.keys(DICT).forEach(function (en) {
+      String(DICT[en][0] || '').split(/[\/,،]/).forEach(function (sense) {
+        var clean = sense.replace(/\([^)]*\)/g, '');
+        var ak = normArKey(clean);
+        if (!ak) return;
+        if (ak.indexOf(' ') < 0) { if (!arIndex[ak]) arIndex[ak] = en; }
+        else {
+          var pk = ak.split(' ').map(normArKey).join(' ');
+          if (pk && !arPhraseIndex[pk]) arPhraseIndex[pk] = en;
+        }
+      });
+    });
+    /* Preferred reverse senses where first-wins picks the wrong
+       twin (أثناء is during, not while; مريض the patient, not ill).
+       Applied only when the English entry really exists. */
+    var PREF = { 'اثناء': 'during', 'خلال': 'during', 'بينما': 'while',
+      'مريض': 'patient', 'شديد': 'severe', 'حركه': 'movement', 'الم': 'pain' };
+    Object.keys(PREF).forEach(function (ak) {
+      if (DICT[PREF[ak]]) arIndex[ak] = PREF[ak];
+    });
+  }
+  /* Arabic word variants: والكلية / الكلية / كلية all reach «كلية».
+     Exact form is tried first; stripping و/ال is only a fallback. */
+  function arWordEn(w) {
+    buildArIndex();
+    var tries = [w, normArKey(w)];
+    if (/^وال/.test(w)) tries.push(w.slice(3));
+    if (/^و/.test(w) && w.length > 2) tries.push(normArKey(w.slice(1)));
+    for (var i = 0; i < tries.length; i++)
+      if (tries[i] && arIndex[tries[i]]) return arIndex[tries[i]];
+    return null;
+  }
+  /* AR->EN dictionary fallback (pre-download / model-failure path,
+     always labeled approximate): longest Arabic phrase first, then
+     word by word from the same local dictionary, unknowns marked
+     never invented. The Mozilla ar-en model, once downloaded, is
+     the real sentence translator and runs before this. Base is
+     الفصحى; Sudanese dialect core-vs-addon is Fariss's open call. */
+  function translateArSentence(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return null;
+    buildArIndex();
+    var isQ = /[؟?]\s*$/.test(text);
+    var words = norm(text).split(' ').filter(Boolean);
+    if (!words.length) return null;
+    var known = 0, total = 0, map = [], unknown = [], out = [];
+    var i = 0;
+    while (i < words.length) {
+      var matched = null;
+      for (var len = Math.min(3, words.length - i); len >= 2; len--) {
+        var pk = words.slice(i, i + len).map(normArKey).join(' ');
+        if (arPhraseIndex[pk]) { matched = { en: arPhraseIndex[pk], len: len }; break; }
+      }
+      if (matched) {
+        total += matched.len; known += matched.len;
+        out.push(matched.en);
+        map.push(words.slice(i, i + matched.len).join(' ') + ' = ' + matched.en);
+        i += matched.len; continue;
+      }
+      total++;
+      var en = arWordEn(words[i]);
+      if (en) { known++; out.push(en); map.push(words[i] + ' = ' + en); }
+      else { unknown.push(words[i]); out.push(words[i] + '؟'); map.push(words[i] + ' = ؟'); }
+      i++;
+    }
+    var confidence = unknown.length === 0 ? 'عالية' : (known >= total * 0.8 ? 'متوسطة' : 'منخفضة');
+    return { term: norm(text), ar: out.join(' ') + (isQ ? '?' : ''), dir: 'ar-en',
+      explain: 'ترجمة جملة عربي→إنجليزي أوفلاين من القاموس المحلي (عبارات أولاً ثم كلمات): ' +
+        map.join('، ') + '. الثقة: ' + confidence +
+        (unknown.length ? ' — كلمات غير معروفة: ' + unknown.join('، ') : '') + '.',
+      clinical: '', source: 'قاموس محلي — ترجمة جملة عربي→إنجليزي' + (unknown.length ? ' تقريبية' : '') + '، بدون نت',
+      known: known, total: total, unknown: unknown, confidence: confidence };
+  }
   function lookup(term) {
     var k = norm(term);
     if (DICT[k]) return { term: k, ar: DICT[k][0], explain: DICT[k][1], clinical: DICT[k][2] || '', source: 'قاموس محلي — بدون نت' };
@@ -704,20 +786,17 @@
     if (c) return { term: k, ar: c.ar || '', explain: c.explain || '', clinical: c.clinical || '', source: 'محفوظ عندك' + (c.by ? ' — من ' + c.by : '') };
     var gh = ghLookup(k);
     if (gh) return gh;
-    /* Arabic -> English reverse lookup («كليــة» finds kidney):
-       index rebuilt only when the dictionary grows (chunk merge). */
+    /* Arabic -> English reverse lookup («كليــة» finds kidney);
+       an Arabic phrase/sentence goes to the labeled dictionary
+       sentence fallback (the downloaded Mozilla ar-en model runs
+       before lookup entirely, in openLens). */
     if (/[\u0600-\u06FF]/.test(k)) {
-      var size = Object.keys(DICT).length;
-      if (!arIndex || arIndexSize !== size) {
-        arIndex = {}; arIndexSize = size;
-        Object.keys(DICT).forEach(function (en) {
-          String(DICT[en][0] || '').split(/[\/,،]/).forEach(function (sense) {
-            var ak = normArKey(sense.replace(/\([^)]*\)/g, ''));
-            if (ak && ak.indexOf(' ') < 0 && !arIndex[ak]) arIndex[ak] = en;
-          });
-        });
+      if (k.indexOf(' ') >= 0) {
+        var ast = translateArSentence(term);
+        if (ast && ast.known >= Math.ceil(ast.total / 2)) return ast;
+        return null;
       }
-      var hitEn = arIndex[normArKey(k)];
+      var hitEn = arWordEn(k);
       if (hitEn) return { term: hitEn, ar: DICT[hitEn][0], explain: DICT[hitEn][1],
         clinical: DICT[hitEn][2] || '', source: 'قاموس محلي — بحث بالعربية، بدون نت' };
       return null;
@@ -1073,49 +1152,72 @@
 
   /* Fariss 2027-01-01: after downloading the Mozilla model it must
      translate instantly itself, not the local dictionary. So when the
-     model is on the device, English text goes to the model FIRST and
-     automatically; the dictionary is only the honest fallback if the
-     model fails, and the pre-download path. */
+     model for the text's direction is on the device, the text goes
+     to the model FIRST and automatically (English -> en-ar model,
+     Arabic -> ar-en model, direction detected from the text); the
+     dictionary is only the honest fallback if the model fails, and
+     the pre-download path. The model receives the RAW text: norm()
+     rewrites ة->ه and ى->ي, which would degrade Arabic input. */
+  function detectDir(text) {
+    if (window.ApexBergamot && window.ApexBergamot.detectDir)
+      return window.ApexBergamot.detectDir(text);
+    var s = String(text || '');
+    var ar = (s.match(/[\u0600-\u06FF]/g) || []).length;
+    var la = (s.match(/[a-z]/gi) || []).length;
+    return ar > 0 && ar >= la ? 'ar-en' : 'en-ar';
+  }
   function modelReady(term) {
-    return !!(window.ApexBergamot && window.ApexBergamot.isDone() && /[a-z]/i.test(term));
+    return !!(window.ApexBergamot && window.ApexBergamot.isDone(detectDir(term)));
+  }
+  function termHead(term) {
+    return /[\u0600-\u06FF]/.test(term) && detectDir(term) === 'ar-en'
+      ? '<h3 style="direction:rtl;text-align:right">' + esc(term) + '</h3>'
+      : '<h3>' + esc(term) + '</h3>';
   }
   function openLens(termRaw) {
     var term = norm(termRaw);
     if (!term) return;
-    if (modelReady(term)) { renderModel(term); return; }
+    if (modelReady(termRaw)) { renderModel(term, termRaw); return; }
     var hit = lookup(term);
-    if (hit) { renderHit(hit); return; }
+    if (hit) { renderHit(hit, termRaw); return; }
     if (!dataLoaded || !dataComplete || ghIncompleteFor(term) ||
         norm(term).split(' ').some(function (w) { return /^[a-z]/.test(w) && !GH[w.charAt(0)] && !(window.ApexTermGh && window.ApexTermGh[w.charAt(0)]); })) {
-      showCard('<h3>' + esc(term) + '</h3><div>جاري تحميل القاموس الشامل…</div>');
+      showCard(termHead(term) + '<div>جاري تحميل القاموس الشامل…</div>');
       Promise.all([ensureData(), ensureShardsFor(term)]).then(function () {
         var h2 = lookup(term) || decompose(term);
-        if (h2) { renderHit(h2); return; }
+        if (h2) { renderHit(h2, termRaw); return; }
         /* Honest failure (root of the «during» screenshot): a chunk/shard
            that never arrived on Zain must NEVER be reported as «not in
            the dictionary». Say it is still downloading and offer retry. */
-        if (!dataComplete || ghIncompleteFor(term)) renderIncomplete(term);
-        else renderUnknown(term);
+        if (!dataComplete || ghIncompleteFor(term)) renderIncomplete(term, termRaw);
+        else renderUnknown(term, termRaw);
       });
       return;
     }
     var dec = decompose(term);
-    if (dec) { renderHit(dec); return; }
-    renderUnknown(term);
+    if (dec) { renderHit(dec, termRaw); return; }
+    renderUnknown(term, termRaw);
   }
-  function mountBergamot(el, term) {
-    if (window.ApexBergamot && String(term).indexOf(' ') > -1)
-      window.ApexBergamot.mount(el, term, function () { openLens(term); });
+  /* Sentence cards mount the Mozilla block for the text's direction
+     (download offer pre-download, auto-run if downloaded). A single
+     unknown word mounts too when forced (renderUnknown), so an
+     Arabic word missing from the dictionary can still reach the
+     ar-en model download; known single words stay uncluttered. */
+  function mountBergamot(el, text, force) {
+    if (window.ApexBergamot && (force || String(text).indexOf(' ') > -1))
+      window.ApexBergamot.mount(el, text, function () { openLens(text); });
   }
   /* Model-first card: translation starts the moment the card opens.
      Dictionary explain/clinical for a single word supplement below
      (labeled), never as the translation. Model failure falls back
      to the dictionary path with the failure stated honestly. */
-  function renderModel(term) {
+  function renderModel(term, raw) {
+    var dir = detectDir(raw || term);
     var el = showCard(
-      '<h3>' + esc(term) + '</h3>' +
+      termHead(raw || term) +
       '<div class="atl-ar">جاري الترجمة بنموذج Mozilla فوراً على جهازك…</div>' +
-      '<div class="atl-src">Mozilla Bergamot — ترجمة عصبية أوفلاين، بدون نت وبدون قاموس محلي</div>' +
+      '<div class="atl-src">Mozilla Bergamot — ترجمة عصبية أوفلاين، بدون نت وبدون قاموس محلي' +
+      (dir === 'ar-en' ? ' (عربي فصيح→إنجليزي)' : '') + '</div>' +
       '<div class="atl-row">' +
       '<button type="button" class="atl-btn primary" data-act="card" disabled>🗂️ اعمل بطاقة</button>' +
       '<button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button>' +
@@ -1123,14 +1225,22 @@
     );
     var msg = el.querySelector('.atl-msg');
     var hit = null;
-    window.ApexBergamot.translate(term).then(function (ar) {
+    window.ApexBergamot.translate(raw || term, dir).then(function (out) {
       if (!el.isConnected) return;
       var supplement = term.indexOf(' ') < 0 ? lookup(term) : null;
-      hit = { term: term, ar: ar,
-        explain: supplement ? supplement.explain : '',
-        clinical: supplement ? supplement.clinical : '',
-        source: 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت' };
-      el.querySelector('.atl-ar').textContent = ar;
+      /* Flashcard shape stays English front / Arabic back either way. */
+      hit = dir === 'ar-en'
+        ? { term: out, ar: raw || term, dir: dir,
+            explain: supplement ? supplement.explain : '',
+            clinical: supplement ? supplement.clinical : '',
+            source: 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت' }
+        : { term: term, ar: out, dir: dir,
+            explain: supplement ? supplement.explain : '',
+            clinical: supplement ? supplement.clinical : '',
+            source: 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت' };
+      var outEl = el.querySelector('.atl-ar');
+      outEl.textContent = out;
+      if (dir === 'ar-en') { outEl.style.direction = 'ltr'; outEl.style.textAlign = 'left'; }
       if (hit.explain) {
         var ex = document.createElement('div');
         ex.textContent = hit.explain;
@@ -1147,8 +1257,8 @@
       var h2 = lookup(term) || decompose(term);
       if (h2) {
         h2.source = 'تعذّرت ترجمة نموذج Mozilla (' + (err && err.message || err) + ') — دي ترجمة القاموس المحلي احتياطياً. ' + h2.source;
-        renderHit(h2);
-      } else renderUnknown(term);
+        renderHit(h2, raw);
+      } else renderUnknown(term, raw);
     });
     el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
       if (!hit) return;
@@ -1159,25 +1269,27 @@
       }).catch(function () { btn.disabled = false; msg.hidden = false; msg.textContent = 'تعذّر حفظ البطاقة على الجهاز — أعد المحاولة.'; });
     });
     el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
-      summonAnatomy(term, function (state) {
+      /* Anatomy summon always uses the English side. */
+      var enTerm = dir === 'ar-en' ? (hit ? hit.term : term) : term;
+      summonAnatomy(enTerm, function (state) {
         if (state === 'found' || state === 'ambiguous') closeCard();
-        else { msg.hidden = false; msg.textContent = anatomyMsg(term, state); }
+        else { msg.hidden = false; msg.textContent = anatomyMsg(enTerm, state); }
       });
     });
   }
-  function renderIncomplete(term) {
+  function renderIncomplete(term, raw) {
     var el = showCard(
-      '<h3>' + esc(term) + '</h3>' +
+      termHead(raw || term) +
       '<div>القاموس الشامل لسه ما اكتمل تحميله على جهازك (النت بطيء)، فما بقدر أجزم إن الكلمة موجودة أو لا. الكلمات الوظيفية الأساسية شغالة فوراً بدون تحميل.</div>' +
       '<div class="atl-row"><button type="button" class="atl-btn primary" data-act="retry">إعادة تحميل القاموس</button></div>'
     );
-    mountBergamot(el, term);
-    el.querySelector('[data-act="retry"]').addEventListener('click', function () { openLens(term); });
+    mountBergamot(el, raw || term);
+    el.querySelector('[data-act="retry"]').addEventListener('click', function () { openLens(raw || term); });
   }
-  function renderHit(hit) {
+  function renderHit(hit, raw) {
     var el = showCard(
-      '<h3>' + esc(hit.term) + '</h3>' +
-      '<div class="atl-ar">' + esc(hit.ar) + '</div>' +
+      termHead(hit.term) +
+      '<div class="atl-ar"' + (hit.dir === 'ar-en' ? ' style="direction:ltr;text-align:left"' : '') + '>' + esc(hit.ar) + '</div>' +
       '<div>' + esc(hit.explain) + '</div>' +
       (hit.clinical ? '<div class="atl-clin">🩺 ' + esc(hit.clinical) + '</div>' : '') +
       '<div class="atl-src">' + esc(hit.source) + '</div>' +
@@ -1187,7 +1299,7 @@
       '</div><div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
-    mountBergamot(el, hit.term);
+    mountBergamot(el, raw || hit.term);
     el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
       var btn = e.currentTarget; btn.disabled = true;
       makeCard(hit).then(function (r) {
@@ -1196,16 +1308,17 @@
       }).catch(function () { btn.disabled = false; msg.hidden = false; msg.textContent = 'تعذّر حفظ البطاقة على الجهاز — أعد المحاولة.'; });
     });
     el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
-      summonAnatomy(hit.term, function (state) {
+      var enTerm = hit.dir === 'ar-en' ? hit.ar : hit.term;
+      summonAnatomy(enTerm, function (state) {
         if (state === 'found' || state === 'ambiguous') closeCard();
-        else { msg.hidden = false; msg.textContent = anatomyMsg(hit.term, state); }
+        else { msg.hidden = false; msg.textContent = anatomyMsg(enTerm, state); }
       });
     });
   }
-  function renderUnknown(term) {
+  function renderUnknown(term, raw) {
     var prov = providerChoice();
     var el = showCard(
-      '<h3>' + esc(term) + '</h3>' +
+      termHead(raw || term) +
       '<div>مصطلح جديد ما في القاموس المحلي. اسأل عنه ويتحفظ عندك للمرات الجاية:</div>' +
       '<div class="atl-row">' +
       '<button type="button" class="atl-btn' + (prov === 'muse' ? ' primary' : '') + '" data-prov="muse">اسأل ' + esc(museName()) + '</button>' +
@@ -1215,7 +1328,9 @@
       '<div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
-    mountBergamot(el, term);
+    /* Unknown Arabic word/sentence: offer the ar-en model download
+       here too (force), not only on sentence cards. */
+    mountBergamot(el, raw || term, detectDir(raw || term) === 'ar-en');
     el.querySelectorAll('[data-prov]').forEach(function (b) {
       b.addEventListener('click', function () {
         setProviderChoice(b.dataset.prov);
@@ -1240,6 +1355,8 @@
 
   /* ---------- ask Zolai / Gemini (only on explicit press) ---------- */
   function askPrompt(term) {
+    if (detectDir(term) === 'ar-en')
+      return 'ترجم النص العربي "' + term + '" إلى الإنجليزية لطالب طب واشرحه بالعربية. أعد JSON فقط بلا أي نص آخر: {"ar":"الترجمة الإنجليزية","explain":"شرح بالعربية في سطرين بحد أقصى","clinical":"مثال أو أهمية سريرية في سطر واحد أو فارغ"}';
     return 'اشرح المصطلح الطبي الإنجليزي "' + term + '" لطالب طب بالعربية. أعد JSON فقط بلا أي نص آخر: {"ar":"الترجمة العربية","explain":"شرح في سطرين بحد أقصى","clinical":"مثال أو أهمية سريرية في سطر واحد أو فارغ"}';
   }
   function parseAns(text) {
@@ -1399,10 +1516,21 @@
     if (!node || node.nodeType !== 3 || !node.parentElement) return null;
     if (!node.parentElement.closest('.textLayer, .ppt-slide, .ppt-notes, .doc-body, .ocr-layer, article, .atl-allow')) return null;
     var text = node.textContent || '';
-    var re = /[A-Za-z][A-Za-z'-]*/g, m, toks = [], tap = -1;
-    while ((m = re.exec(text))) { if (off >= m.index && off <= m.index + m[0].length) tap = toks.length; toks.push(m[0].toLowerCase()); }
-    if (tap < 0 || !toks.length) return null;
-    return { toks: toks, tap: tap, node: node, off: off };
+    /* Latin tokens as before; Arabic tokens likewise, so tapping an
+       Arabic word in the reader opens the lens ar-en (single tap =
+       word, double tap = sentence) with the same gesture as English.
+       Whichever script's token contains the tap wins. */
+    var scan = function (re, lower) {
+      var m, toks = [], tap = -1;
+      while ((m = re.exec(text))) {
+        if (off >= m.index && off <= m.index + m[0].length) tap = toks.length;
+        toks.push(lower ? m[0].toLowerCase() : m[0]);
+      }
+      return tap >= 0 ? { toks: toks, tap: tap } : null;
+    };
+    var hit = scan(/[A-Za-z][A-Za-z'-]*/g, true) || scan(/[\u0600-\u06FF]+/g, false);
+    if (!hit) return null;
+    return { toks: hit.toks, tap: hit.tap, node: node, off: off };
   }
   var down = null, lastTap = null;
   function sentenceAt(ctx) {
@@ -1416,8 +1544,8 @@
         full += (full && !/\s$/.test(full) ? ' ' : '') + (n.textContent || '');
       }
       if (pos < 0) return ctx.toks.join(' ');
-      var a = Math.max(full.lastIndexOf('.', pos - 1), full.lastIndexOf('!', pos - 1), full.lastIndexOf('?', pos - 1), full.lastIndexOf('\n', pos - 1)) + 1;
-      var ends = [full.indexOf('.', pos), full.indexOf('!', pos), full.indexOf('?', pos)].filter(function (x) { return x >= 0; });
+      var a = Math.max(full.lastIndexOf('.', pos - 1), full.lastIndexOf('!', pos - 1), full.lastIndexOf('?', pos - 1), full.lastIndexOf('؟', pos - 1), full.lastIndexOf('\n', pos - 1)) + 1;
+      var ends = [full.indexOf('.', pos), full.indexOf('!', pos), full.indexOf('?', pos), full.indexOf('؟', pos)].filter(function (x) { return x >= 0; });
       var b = ends.length ? Math.min.apply(null, ends) + 1 : full.length;
       var sent = full.slice(a, b).replace(/\s+/g, ' ').trim();
       return sent.length >= 3 ? sent.slice(0, 600) : ctx.toks.join(' ');
@@ -1453,5 +1581,5 @@
   });
 
   css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
-  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, suggest: suggest, editDistance: editDistance, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
+  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, translateArSentence: translateArSentence, detectDir: detectDir, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, suggest: suggest, editDistance: editDistance, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();

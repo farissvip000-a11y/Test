@@ -43,25 +43,57 @@
   }
   /* v10 Fariss «الوسيط نفسه ما بيرد من شبكتك»: the relay itself was live
      (health 200) but unreachable/slow from his network on the way to
-     workers.dev. Two deployments of the SAME relay on the SAME D1, so a
-     mailbox/token works through either: try the primary, fall back to the
-     alternative ONLY on network failure (never on an explicit refusal like
-     429), and remember whichever base actually answered. Add future
-     alternatives here (and to CSP connect-src in index.html). */
+     workers.dev. Several deployments of the SAME relay on the SAME D1, so
+     a mailbox/token works through any of them.
+     v10.16 SINGLE-PRIMARY (D1 free-limit respect, Fariss «احترم حدوده»):
+     exactly ONE primary door — the Vercel door — is tried first, alone.
+     The other doors are fallback ONLY, tried SEQUENTIALLY after the
+     primary actually fails (network/429/5xx/stale-route 404), never in a
+     parallel race: the old staggered race fired door 2/3/4 whenever the
+     primary was merely slow (>4/8/12s on Zain), so one 5s poll could hit
+     the same D1 up to four times. A door that just failed cools down for
+     DOOR_COOLDOWN_MS (moved to the back of the order, still reachable if
+     every other door fails) so a dead primary is not re-burned every poll;
+     after the cooldown the primary is probed first again. Auth/other 4xx
+     are final: same D1, same verdict on every door — retrying elsewhere
+     only burns rows. Identity (box/token/register intent) never changes
+     per door, so fallback cannot create orphan boxes. */
   var RELAY_BASES = [
     'https://apex-relay-door.vercel.app',
     'https://apex-relay.pages.dev',
     'https://apex-muse-relay.apex-fariss.workers.dev',
     'https://apex-relay.apex-fariss.workers.dev'
   ];
+  var DOOR_COOLDOWN_MS = 60000;
   function relayBases(preferred) {
     var p = normalizeBase(preferred);
     if (!p) return RELAY_BASES.slice();
     if (RELAY_BASES.indexOf(p) === -1) return [p]; /* user's own custom relay: respect it alone */
-    /* v10 pages.dev third address (Fariss attempt 2 still dead on both
-       workers.dev routes): known bases always try the Vercel door FIRST (non-Cloudflare, Zain-reachable), even
-       when cfg/intent saved a workers.dev base — same relay, same D1. */
+    /* known bases always try the Vercel door FIRST (non-Cloudflare,
+       Zain-reachable), even when cfg/intent saved a workers.dev base —
+       same relay, same D1. */
     return RELAY_BASES.slice();
+  }
+  /* Is this failure the DOOR's fault (try next door) or the request's
+     verdict (final)? Network/no-status, 429, 5xx and stale-deployment
+     404/405/501 move on; everything else (401/403/400/422...) is final. */
+  function doorRetryable(status) {
+    return !status || status === 429 || status >= 500 ||
+      status === 404 || status === 405 || status === 501;
+  }
+  /* Sequential attempt order: primary first, fallbacks in listed order,
+     cooling doors last (original relative order kept). A single custom
+     base is always alone. Pure: failedAt = {base: ts}. */
+  function doorOrder(preferred, failedAt, now) {
+    var bases = relayBases(preferred);
+    if (bases.length < 2) return bases;
+    now = now || Date.now(); failedAt = failedAt || {};
+    var fresh = [], cooling = [];
+    bases.forEach(function (b) {
+      if (failedAt[b] && now - failedAt[b] < DOOR_COOLDOWN_MS) cooling.push(b);
+      else fresh.push(b);
+    });
+    return fresh.concat(cooling);
   }
   /* Structural relay fix: one device = one fixed box. The register
      identity (key + locally generated tokens) is created once and
@@ -303,7 +335,7 @@
     if (/\.pdf$/.test(ext)) return 'pdf';
     return 'file';
   }
-  var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase, relayBases: relayBases, RELAY_BASES: RELAY_BASES,
+  var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase, relayBases: relayBases, RELAY_BASES: RELAY_BASES, doorOrder: doorOrder, doorRetryable: doorRetryable, DOOR_COOLDOWN_MS: DOOR_COOLDOWN_MS,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, relayStatusText: relayStatusText, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
               MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan, boxDiagText: boxDiagText, registerBlocked: registerBlocked };
@@ -317,6 +349,7 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var relayReachable = null; // v5.416: null=unknown; true/false only from real relay attempts
+  var doorFailedAt = {}; // v10.16 single-primary: {base: ts} failed-door cooldown, see doorOrder
   var relayFailStreak = 0; // v10: declare unreachable only after 3 consecutive failures AND no relay answer for 90s (slow Zain answers late, not never)
   var lastRelayOkAt = (load('apex-muse-diag-v1', {}) || {}).last_ok || 0;
   var nextRetryAt = 0, retryTickTimer = null;
@@ -506,7 +539,7 @@
   function callOnce(path, opts) {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, opts.timeoutMs || 60000) : null;
-    if (ctl && opts.signal) { // race loser / caller abort cancels this door too
+    if (ctl && opts.signal) { // caller abort cancels this door too
       if (opts.signal.aborted) { try { ctl.abort(); } catch (e) {} }
       else opts.signal.addEventListener('abort', function () { try { ctl.abort(); } catch (e) {} }, { once: true });
     }
@@ -544,69 +577,56 @@
       });
     }, function (e) { noteDiag(path, snapBase, 'شبكة', String((e && e.name) || 'fetch_failed')); if (timer) clearTimeout(timer); if (!opts.noStreak) markRelayFail(); throw e; });
   }
-  /* v10 Fariss «شبكتي فل» + تعذّر التحقق: sequential base fallback burned
-     20s per dead route (60s silence) then a bare «شبكة». raceCall fires
-     every relay base IN PARALLEL; first HTTP answer wins and is
-     remembered; all-network failure carries per-address diagnosis. */
-  function raceCall(path, opts) {
+  /* v10.16 SINGLE-PRIMARY door call (replaces the staggered parallel
+     race): the Vercel primary is tried ALONE first; a fallback door is
+     contacted only after the previous door actually failed, one at a
+     time, so one poll/send can never hit the shared D1 through several
+     doors at once. Failed doors cool down (doorOrder) instead of being
+     re-burned every 5s poll. Auth/other 4xx are final (same D1 verdict
+     everywhere). Per-address diagnosis is kept for honest banners. */
+  function doorCall(path, opts) {
     opts = opts || {};
-    var bases = relayBases(opts.base || (cfg && cfg.base));
-    var diag = [], settled = 0, httpErrors = [];
-    return new Promise(function (resolve, reject) {
-      var done = false;
-      var raceCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      bases.forEach(function (b, bi) {
-        /* v10 slow-Zain: 3 parallel TLS handshakes on a ~10KB/s link
-           strangle each other and every door times out. Stagger doors
-           0/4/8s; first answer wins and aborts the losers (data guard). */
-        setTimeout(function () {
-        if (done) { if (++settled >= bases.length) {} return; }
-        var t0 = Date.now();
-        callOnce(path, Object.assign({}, opts, { base: b, noStreak: true, signal: raceCtl && raceCtl.signal })).then(function (j) {
-          if (done) return; done = true;
-          if (raceCtl) { try { raceCtl.abort(); } catch (e) {} }
+    var bases = doorOrder(opts.base || (cfg && cfg.base), doorFailedAt, Date.now());
+    var diag = [], httpErrors = [];
+    function attempt(i) {
+      var b = bases[i];
+      var t0 = Date.now();
+      return callOnce(path, Object.assign({}, opts, { base: b, noStreak: true })).then(function (j) {
+        delete doorFailedAt[b];
+        markRelayOk();
+        if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
+        if (j && typeof j === 'object') j.__base = b;
+        return j;
+      }).catch(function (e) {
+        var secs = Math.round((Date.now() - t0) / 1000);
+        if (e && e.status) diag.push(b.replace('https://', '') + ': HTTP ' + e.status);
+        else diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
+        if (!doorRetryable(e && e.status)) {
+          /* explicit refusal: relay answered, request verdict is final */
           markRelayOk();
-          if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
-          if (j && typeof j === 'object') j.__base = b;
-          resolve(j);
-        }).catch(function (e) {
-          if (done) return;
-          var secs = Math.round((Date.now() - t0) / 1000);
-          /* v10 Fariss «تعذر الوصول لزولاي»: one door's HTTP refusal
-             (429/block/5xx/stale deployment) used to kill the whole
-             race instantly, even while another door was about to
-             answer. A refusal is now only recorded; first SUCCESS
-             wins, and the refusal surfaces only if every door fails. */
-          if (raceCtl && raceCtl.signal.aborted) return; // loser aborted after a win
-          if (e && e.status) {
-            httpErrors.push(e);
-            diag.push(b.replace('https://', '') + ': HTTP ' + e.status);
-          } else {
-            diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
-          }
-          if (++settled >= bases.length && !done) {
-            done = true;
-            if (httpErrors.length) {
-              /* relay answered: reachable, but request refused on
-                 every door. Prefer auth, then rate-limit, then 5xx. */
-              markRelayOk();
-              var rank = function (st) { return (st === 401 || st === 403) ? 0 : st === 429 ? 1 : st >= 500 ? 2 : 3; };
-              httpErrors.sort(function (a, b2) { return rank(a.status) - rank(b2.status); });
-              var he = httpErrors[0];
-              he.diag = 'الوسيط ردّ لكن رفض الطلب (' + he.status + ') — ' + diag.join(' · ');
-              reject(he); return;
-            }
-            /* one lost race = one failure, not three: banner only after
-               3 consecutive lost races, cleared by any success */
-            markRelayFail();
-            var ne = new Error('network'); ne.code = 'network';
-            ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
-            reject(ne);
-          }
-        });
-        }, bi * 4000);
+          e.diag = 'الوسيط ردّ لكن رفض الطلب (' + e.status + ') — ' + diag.join(' · ');
+          throw e;
+        }
+        doorFailedAt[b] = Date.now();
+        if (e && e.status) httpErrors.push(e);
+        if (i + 1 < bases.length) return attempt(i + 1);
+        if (httpErrors.length) {
+          markRelayOk();
+          var rank = function (st) { return st === 429 ? 0 : st >= 500 ? 1 : 2; };
+          httpErrors.sort(function (a, b2) { return rank(a.status) - rank(b2.status); });
+          var he = httpErrors[0];
+          he.diag = 'الوسيط ردّ لكن رفض الطلب (' + he.status + ') — ' + diag.join(' · ');
+          throw he;
+        }
+        /* one fully-failed door sequence = one failure, not four: banner
+           only after 3 consecutive failures, cleared by any success */
+        markRelayFail();
+        var ne = new Error('network'); ne.code = 'network';
+        ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
+        throw ne;
       });
-    });
+    }
+    return attempt(0);
   }
   function call(path, opts) {
     opts = opts || {};
@@ -621,6 +641,10 @@
           var status = e && e.status;
           var retryable = !status || status >= 500 || (status === 429 && !o.noRetry429);
           if (!status && o.failFastNetwork) retryable = false; /* dead route: switch base now, don't burn 3x30s */
+          /* v10.16: with fallback doors available, a door failure
+             (429/5xx/stale route) moves to the NEXT door at once instead
+             of retrying the same door up to 5x against the shared D1 */
+          if (status && o.failFastDoor && doorRetryable(status)) retryable = false;
           if (!retryable || attempt >= tries) {
             if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
             throw e;
@@ -631,23 +655,29 @@
       }
       return go();
     }
-    var bases0 = relayBases(opts.base || (cfg && cfg.base));
-    if (bases0.length > 1 && !opts.noFallback) opts = Object.assign({}, opts, { failFastNetwork: true });
-    /* v10 fallback bases: ONLY a network failure (no HTTP answer at all)
-       moves to the next deployment of the same relay (pages.dev first,
-       then both workers.dev) — an explicit refusal (429/block/4xx) is
-       final and never retried elsewhere, so registration limits are not
-       burned twice. The base that answers is saved into cfg. */
+    /* v10.16 single-primary, sequential fallback (see doorOrder). An
+       explicit base with noFallback is respected ALONE — register relies
+       on this to rotate doors across its spaced attempts with the SAME
+       persisted intent identity (previously tryBase silently replaced
+       the rotated base with bases0[0], so rotation never happened and a
+       dead primary meant register could never fall back). */
+    var bases0 = (opts.noFallback && opts.base)
+      ? [normalizeBase(opts.base) || opts.base]
+      : doorOrder(opts.base || (cfg && cfg.base), doorFailedAt, Date.now());
+    if (bases0.length > 1 && !opts.noFallback)
+      opts = Object.assign({}, opts, { failFastNetwork: true, failFastDoor: true });
     function tryBase(i) {
       var o = Object.assign({}, opts, { base: bases0[i] });
       return run(o).then(function (j) {
+        delete doorFailedAt[bases0[i]];
         if (cfg && RELAY_BASES.indexOf(cfg.base) !== -1 && cfg.base !== bases0[i]) { cfg.base = bases0[i]; save(CFG_KEY, cfg); }
         return j;
       }).catch(function (e) {
-        /* v10: a door answering 429/5xx is a dead door for this
-           request, not a final verdict — try the next deployment of
-           the same relay. Auth/other 4xx stay final (box/token). */
-        var retryDoor = e && (e.code === 'network' || e.status === 429 || e.status >= 500);
+        /* a door failure (network/429/5xx/stale route) moves to the next
+           deployment of the same relay, sequentially. Auth/other 4xx
+           stay final (same D1 verdict on every door). */
+        var retryDoor = e && (e.code === 'network' || doorRetryable(e.status));
+        if (retryDoor && bases0.length > 1) doorFailedAt[bases0[i]] = Date.now();
         if (!retryDoor || opts.noFallback || i + 1 >= bases0.length) throw e;
         return tryBase(i + 1);
       });
@@ -663,6 +693,19 @@
       .then(function (r) { if (timer) clearTimeout(timer); if (r && r.ok) markRelayOk(); return r; },
             function (e) { if (timer) clearTimeout(timer); throw e; });
   }
+  /* v10.16: health diagnosis probes doors SEQUENTIALLY and stops at the
+     first answer (was Promise.all over every door at once). */
+  function healthFirst(preferred) {
+    var bases = doorOrder(preferred, doorFailedAt, Date.now());
+    function go(i) {
+      if (i >= bases.length) return Promise.resolve(false);
+      return healthCheck(bases[i], 6000).then(function (r) {
+        if (r && r.ok) { delete doorFailedAt[bases[i]]; return true; }
+        doorFailedAt[bases[i]] = Date.now(); return go(i + 1);
+      }).catch(function () { doorFailedAt[bases[i]] = Date.now(); return go(i + 1); });
+    }
+    return go(0);
+  }
   function wireBody(m) {
     var body = {};
     Object.keys(m || {}).forEach(function (k) { if (k.charAt(0) !== '_') body[k] = m[k]; });
@@ -674,17 +717,16 @@
      (resend once with the full reference, same client_id/task) lives
      in exactly one place. callOnce returns 409 bodies as objects. */
   function postMessage(m) {
-    /* v10 Fariss «الو معلقة على جهازي»: send was SEQUENTIAL over the 3
-       relay doors with a 60s timeout each — one blackholed route held
-       the message (and the whole poll) for minutes while another door
-       was alive. Small bodies now RACE all doors in parallel (15s cap);
-       server dedupes by client_id so a double landing is one message.
-       Big inline attachments keep the single sequential path so a file
-       is never uploaded 3x on mobile data. */
+    /* v10.16 single-primary: small bodies go through doorCall (primary
+       alone, sequential fallback only on failure, 20s cap per door,
+       failed-door cooldown so a dead primary costs one timeout a minute,
+       not one per send). Server dedupes by client_id, so a fallback
+       landing after a lost response is still one message. Big inline
+       attachments keep call() so a file is never uploaded twice. */
     var body0 = wireBody(m);
     var small = JSON.stringify(body0).length < 200000;
     var first = small
-      ? raceCall('/v1/apex/messages', { method: 'POST', body: body0, timeoutMs: 20000 })
+      ? doorCall('/v1/apex/messages', { method: 'POST', body: body0, timeoutMs: 20000 })
       : call('/v1/apex/messages', { method: 'POST', body: body0 });
     return first.then(function (r) {
       if (r && r.error === 'reference_ref_not_found' && m.reference_ref_only && m._referenceBlob && !m._referenceRetried) {
@@ -1257,12 +1299,12 @@
   var lightInFlight = null;
   function fetchLightInbox() {
     if (lightInFlight) return lightInFlight;
-    /* v10 Fariss «رديت لكن قال تعذر الوصول للوسيط»: inbox poll tried
-       bases SEQUENTIALLY (20s abort per dead route = up to 60s) and the
-       banner declared unreachable before the live route answered, so
-       replies already in the box never showed. Poll now races all
-       bases in parallel like verify; first answer wins. */
-    lightInFlight = raceCall('/v1/apex/messages?light=1', {
+    /* v10.16 single-primary poll: ONE door (Vercel) per poll; fallback
+       doors are contacted sequentially only if it fails, and a failed
+       door cools down 60s — so the 5s poll hits the shared D1 once, not
+       up to four times whenever Zain is merely slow. In-flight dedupe
+       above means polls never pile up behind a slow door either. */
+    lightInFlight = doorCall('/v1/apex/messages?light=1', {
       timeoutMs: 25000,
       headers: inboxEtag ? { 'if-none-match': inboxEtag } : {}
     }).then(function(j) {
@@ -2241,6 +2283,27 @@
     if (att.b64) return base64Blob(att.b64, mime);
     return null;
   }
+  /* v10.16: chat audio attachments play through ApexPersistentAudio, not
+     a bubble-owned <audio>: render() rebuilds chat DOM on poll/new
+     messages, which removed the playing element and stopped the sound
+     (and leaked a fresh blob URL per render). The persistent element
+     lives outside #view, so closing the chat/viewer or opening a PDF
+     keeps it playing, controlled from the mini bar. Returns false when
+     the service/blob is unavailable so callers keep the old element. */
+  function playAttAudio(att, mime) {
+    var PA = window.ApexPersistentAudio;
+    if (!PA) return false;
+    var blob = attBlob(att, mime);
+    if (!blob && !att.url) return false;
+    var seed = (att.name || '') + '|' + (att.size || b64Bytes(att.b64)) + '|' + (mime || '') + '|' +
+      (att.b64 ? att.b64.length + ':' + att.b64.slice(0, 48) + ':' + att.b64.slice(-48) : (att.url || ''));
+    var h = 5381;
+    for (var i = 0; i < seed.length; i++) h = ((h << 5) + h + seed.charCodeAt(i)) >>> 0;
+    PA.load({ id: 'muse-att:' + h.toString(36), title: att.name || 'رسالة صوتية',
+              route: (location.hash || '').replace(/^#\//, ''),
+              blob: blob || undefined, url: blob ? undefined : att.url, autoplay: true });
+    return true;
+  }
   function renderPdfPage(att, mime, pageNo, canvas, targetW) {
     var blob = attBlob(att, mime);
     if (!blob) return Promise.reject(new Error('no blob'));
@@ -2264,13 +2327,23 @@
   }
   function openViewer(att) {
     var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
-    var url = att.url || URL.createObjectURL(base64Blob(att.b64, mime));
+    /* audio goes to the persistent player: no viewer-owned blob URL to
+       revoke on close, and closing the viewer must not stop the sound */
+    var persistentAudio = kind === 'audio' && !!window.ApexPersistentAudio;
+    var url = persistentAudio ? null : (att.url || URL.createObjectURL(base64Blob(att.b64, mime)));
     var v = el('div', 'amr-viewer'); var box = el('div', 'box');
     var cap = el('div', null, (att.name || 'مرفق') + ' · ' + formatSize(att.size || b64Bytes(att.b64)));
     cap.style.cssText = 'color:#fff;font-weight:800;text-align:center;word-break:break-all';
     var node;
     if (kind === 'image') { node = el('img'); node.src = url; node.alt = att.name || ''; }
     else if (kind === 'video') { node = el('video'); node.src = url; node.controls = true; node.autoplay = true; }
+    else if (kind === 'audio' && persistentAudio) {
+      node = el('div'); node.style.cssText = 'display:flex;flex-direction:column;gap:10px;align-items:center;color:#fff;text-align:center';
+      var replay = el('button', 'amr-btn primary', '▶ تشغيل — يستمر في أي مكان داخل APEX'); replay.type = 'button';
+      replay.onclick = function (e) { e.stopPropagation(); playAttAudio(att, mime); };
+      node.append(el('div', null, '🎵 الصوت شغال من شريط الصوت أسفل الشاشة — اقفل العارض وافتح PDF أو أي قسم وحيستمر.'), replay);
+      playAttAudio(att, mime);
+    }
     else if (kind === 'audio') { node = el('audio'); node.src = url; node.controls = true; node.autoplay = true; }
     else if (kind === 'pdf') {
       node = el('div'); node.style.cssText = 'display:flex;flex-direction:column;gap:8px;align-items:center;max-width:100%';
@@ -2302,9 +2375,9 @@
     var dl = el('button', 'amr-btn primary', '⬇️ حفظ الملف'); dl.type = 'button';
     dl.onclick = function (e) { e.stopPropagation(); downloadBlob(att.blob || base64Blob(att.b64, mime), att.name || 'apex-muse-attachment'); };
     var cl = el('button', 'amr-btn', '✕'); cl.type = 'button';
-    cl.onclick = function () { v.remove(); if (!att.url) URL.revokeObjectURL(url); };
+    cl.onclick = function () { v.remove(); if (url && !att.url) URL.revokeObjectURL(url); };
     row.append(dl, cl); box.append(cap, node, row); v.appendChild(box);
-    v.onclick = function (e) { if (e.target === v) { v.remove(); if (!att.url) URL.revokeObjectURL(url); } };
+    v.onclick = function (e) { if (e.target === v) { v.remove(); if (url && !att.url) URL.revokeObjectURL(url); } };
     sheet.appendChild(v);
   }
   function renderMedia(att) {
@@ -2355,6 +2428,14 @@
       img.src = att.url || ('data:' + mime + ';base64,' + att.b64);
       img.onclick = function () { openViewer(att); };
       wrap.appendChild(img);
+    } else if (kind === 'audio' && window.ApexPersistentAudio) {
+      /* persistent player (see playAttAudio): a bubble-owned element was
+         removed by the next chat render and the sound stopped */
+      var playB = el('button', 'amr-dlbtn', '▶ تشغيل الصوت — يستمر في أي مكان داخل APEX');
+      playB.type = 'button'; playB.style.minHeight = '48px';
+      playB.setAttribute('aria-label', 'تشغيل ' + (att.name || 'الرسالة الصوتية'));
+      playB.onclick = function (e) { e.stopPropagation(); playAttAudio(att, mime); };
+      wrap.appendChild(playB);
     } else if (kind === 'video' || kind === 'audio') {
       var av = el(kind); av.controls = true; av.preload = 'metadata';
       av.src = att.url || URL.createObjectURL(base64Blob(att.b64, mime));
@@ -2710,9 +2791,10 @@
          network path to it was slow/blocked, the 15s timeout + 2 tries gave
          up, the health probe had no timeout, and the only auto-retry waited
          for an 'online' event that never fires when the network looks up
-         but the relay route is dead. Now: 30s timeout, 3 tries with
-         backoff per base, fallback base on network failure only (call()),
-         health probe with explicit 10s timeout, and periodic auto-retry
+         but the relay route is dead. Now: one door per attempt (12s cap,
+         rotating primary->fallbacks across attempts, SAME persisted
+         intent identity so rotation can never orphan a box), sequential
+         health probe, and periodic auto-retry
          every ~20s for up to ~10 minutes while this screen stays open —
          with a visible countdown and a stop button. Auto-retry happens
          ONLY on network failure; a 429/explicit refusal stops immediately
@@ -2788,9 +2870,9 @@
                keep retrying periodically — no new press needed */
             go.disabled = true; go.textContent = 'الوسيط ما بيرد — إعادة المحاولة التلقائية شغالة…';
             healthNote = '';
-            Promise.all(relayBases(base).map(function (b) { return healthCheck(b, 6000).then(function (r) { return r.ok; }).catch(function () { return false; }); }))
-            .then(function (oks) {
-              healthNote = oks.some(Boolean)
+            healthFirst(base)
+            .then(function (anyOk) {
+              healthNote = anyOk
                 ? 'الوسيط شغال وبيرد على الفحص من أحد العناوين، لكن طلب إنشاء الصندوق انقطع في الطريق — حنبدّل العنوان في المحاولة الجاية.'
                 : 'الوسيط نفسه ما بيرد من شبكتك هسي من العناوين الثلاثة (انقطاع أو حجب في الطريق).';
             });
@@ -2870,7 +2952,7 @@
     function verifyLink(auto) {
       if (verifying) return; verifying = true;
       if (!auto) { done.disabled = true; done.textContent = 'جارٍ التحقق من اتصال Muse بالصندوق…'; }
-      raceCall('/v1/me', { timeoutMs: 25000 }).then(function (j) {
+      doorCall('/v1/me', { timeoutMs: 25000 }).then(function (j) {
         verifying = false;
         if (j && (j.muse_linked === true || j.last_muse)) {
           stopVerify(); museLinked = true;

@@ -75,3 +75,32 @@ Round 2 replaced the flat fallback with rule-based composition and per-name stat
   regional textbooks (e.g. الوريد الحرقفي الباطن for internal iliac vein).
 - Generic indefinite forms are kept where Arabic anatomical lists use them
   (e.g. عظم سمسمي).
+
+## Update 2027-01-01 — Arabic completion, duplicate identity, concepts link
+
+Script: `scripts/complete-anatomy-arabic-20270101.mjs` (idempotent, reproducible
+from the pre-change data). Test: `tests/anatomy-arabic-duplicates-v10.test.mjs`.
+
+- Arabic fallback in `names.json`: **556 entries (312 unique names) -> 0**.
+  Skin regions 254, skeleton 171, nervous (cranial nerves/cortex) 56,
+  respiratory segmental bronchi 20, lymphatic 19, cardiovascular 14,
+  digestive 10, joints 8, muscles 4. Only parenthetical segment codes remain
+  Latin inside Arabic names (M1/M2/M3, B I..B X, Couinaud I..VIII, cranial
+  nerve numerals). New names are `composed_standard` (pending human review,
+  never labelled approved). 118 stale `en_fallback` tags on already-Arabic
+  entries were corrected; no `en_fallback` remains.
+- Duplicates across systems: 198 groups / 396 entries share en+side
+  (190 exact + 8 differing only by a trailing "muscle"). These are legitimate
+  geometry-pack overlaps (lower-exact overlaps muscles/nervous/joints/
+  lymphatic/cardiovascular by design; the sensory pack carries FJ forearm
+  muscles and eye structures also present in ZA packs), so nothing was
+  deleted. Identity is unified with a symmetric `sameAs` field, and `type`
+  is unified per group (forearm muscles are no longer «عضو حسي»; lacrimal/eye
+  structures are no longer «عصب/جهاز عصبي»). `system`/`pack` still state
+  where each mesh actually lives.
+- `concepts.json` -> `names.json` link: new `nameIds` + `link` fields.
+  824/1,655 concepts linked (element 55, exact_en 547, normalized_en 222 via
+  deterministic rules: drop secondary/tooth/bone/muscle suffixes,
+  central->medial for incisors, drop cranial-nerve numeral). 831 concepts
+  have no counterpart in current ZA names (BodyParts3D-only structures) and
+  are marked `unmatched` with empty `nameIds` — no link was invented.
