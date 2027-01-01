@@ -1229,7 +1229,6 @@ async function render(root) {
           h('button', { class: 'btn ghost', type: 'button', 'data-home-action': 'view-plan', 'aria-label': lang === 'ar' ? 'عرض الخطة' : 'View plan', onclick: () => go('planner'), html: icon('planner') + `<span>${lang === 'ar' ? 'عرض الخطة' : 'View plan'}</span>` }))),
       h('img', { src: 'assets/illustrations/welcome.svg', alt: '' })));
 
-  const motHost = h('div', { id: 'apex-motivator-home' }); root.append(motHost); try { window.ApexMotivator && window.ApexMotivator.mountHome(motHost); } catch (e) { console.warn('motivator', e); } // v5.414 personal motivator
   const dash = h('div', { class: 'dash' });
   const brief = h('a', { class: 'card', href: '#/brain', style: { gridColumn: '1 / -1' } }, h('div', { class: 'small muted' }, '…'));
   const xc = h('div', { style: { margin: '14px 0' } }); root.append(xc); dash.append(brief); __r('js/services/agent.js').countdownBoard({ prompt: true }).then((el) => { if (el) xc.append(el); }).catch(() => {});

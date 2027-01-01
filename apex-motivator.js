@@ -1,10 +1,8 @@
-/* APEX 27 v5.414 (trial, DEVICE UNVERIFIED) — personal study motivator,
-   controllable study reminders UI, and a Gemini knowledge map that is
-   INDEPENDENT of Mind Studio.
+/* APEX 27 (trial, DEVICE UNVERIFIED) — controllable study reminders UI
+   and a Gemini knowledge map that is INDEPENDENT of Mind Studio.
+   (Study motivator removed 2027-01-01 on Fariss order;
+   his saved motivator data in localStorage is left untouched, not deleted.)
    Honesty rules (Fariss + ChatGPT/Claude meetings):
-   - Motivator phrases are either original APEX wording labelled «من APEX»
-     or quotes/proverbs with a named, verified source. Nothing is invented
-     and attributed to a person. NO local model is used or downloaded.
    - Reminders: without a Push server, web reminders fire only while APEX
      is open (or on next open). The UI says so plainly.
    - Knowledge map: every Gemini node/relation without a source quote +
@@ -15,62 +13,6 @@
   'use strict';
 
   /* ================= pure core (unit-tested in Node) ================= */
-  var QUOTES = [
-    { id: 'q-taha', text: 'وَقُل رَّبِّ زِدْنِي عِلْمًا', source: 'القرآن الكريم — سورة طه، الآية 114', kind: 'quote' },
-    { id: 'q-rad', text: 'إِنَّ اللَّهَ لَا يُغَيِّرُ مَا بِقَوْمٍ حَتَّىٰ يُغَيِّرُوا مَا بِأَنفُسِهِمْ', source: 'القرآن الكريم — سورة الرعد، الآية 11', kind: 'quote' },
-    { id: 'q-proverb1', text: 'العلم في الصِّغَر كالنقش على الحجر', source: 'مثل عربي مشهور', kind: 'proverb' },
-    { id: 'q-proverb2', text: 'من جدّ وجد، ومن زرع حصد', source: 'مثل عربي مشهور', kind: 'proverb' },
-    { id: 'q-proverb3', text: 'الوقت كالسيف، إن لم تقطعه قطعك', source: 'مثل عربي مشهور', kind: 'proverb' },
-    { id: 'q-proverb4', text: 'خير الكلام ما قلّ ودلّ', source: 'مثل عربي مشهور', kind: 'proverb' }
-  ];
-  /* Original APEX wording. {goal} is replaced with the user's own goal. */
-  var APEX_PHRASES = [
-    { id: 'a1', text: 'هدفك «{goal}» ما بيتحقق في يوم واحد؛ بيتحقق بجلسة اليوم.', tags: ['goal'] },
-    { id: 'a2', text: 'صفحة واحدة بتركيز اليوم أقرب لـ«{goal}» من عشر صفحات مشتتة بكرة.', tags: ['goal'] },
-    { id: 'a3', text: 'ما تستنى الحماس؛ ابدأ خمس دقائق بس، والحماس بيجي بعد البداية.', tags: ['start'] },
-    { id: 'a4', text: 'كل بطاقة تراجعها اليوم هي خطوة صغيرة ثابتة نحو «{goal}».', tags: ['goal', 'review'] },
-    { id: 'a5', text: 'التعب من المذاكرة مؤقت، لكن نتيجة «{goal}» بتدوم.', tags: ['goal'] },
-    { id: 'a6', text: 'لو تعبت، خذ استراحة قصيرة وارجع؛ التوقف المؤقت ما هو انسحاب.', tags: ['rest'] },
-    { id: 'a7', text: 'قارن نفسك بنفسك أمس، ما بزملائك اليوم.', tags: ['focus'] },
-    { id: 'a8', text: 'الموضوع الصعب ما بيتصغّر بالهروب منه؛ قسّمه وابدأ بأصغر جزء.', tags: ['start'] },
-    { id: 'a9', text: 'حلم «{goal}» يستاهل جلسة هادية واحدة الآن، بدون هاتف.', tags: ['goal', 'focus'] },
-    { id: 'a10', text: 'النسيان طبيعي؛ المراجعة المتباعدة هي الرد، ما جلد الذات.', tags: ['review'] },
-    { id: 'a11', text: 'ساعة تركيز حقيقية تساوي يوم كامل من التصفح بلا هدف.', tags: ['focus'] },
-    { id: 'a12', text: 'اكتب سؤالًا واحدًا عن درس اليوم وحاول تجاوبه من ذاكرتك؛ كده المعلومة بتثبت.', tags: ['review'] },
-    { id: 'a-med1', text: 'كل عضلة وعظمة تحفظها اليوم حتخدم مريضًا حقيقيًا بكرة؛ واصل نحو «{goal}».', tags: ['medicine'] },
-    { id: 'a-med2', text: 'الطبيب البارع ما اتولد حافظًا؛ اتبنى بمراجعات صغيرة متراكمة.', tags: ['medicine'] },
-    { id: 'a-exam1', text: 'الامتحان بيقيس استعدادك، ما قيمتك؛ جهّز بهدوء وخطوة خطوة.', tags: ['exam'] },
-    { id: 'a-exam2', text: 'حلّ أسئلة اليوم يكشف الثغرات قبل ما يكشفها الامتحان.', tags: ['exam'] }
-  ];
-  function goalTags(goal) {
-    var g = String(goal || '');
-    var tags = ['goal', 'start', 'focus', 'review', 'rest'];
-    if (/طب|طبيب|دكتور|جراح|مريض|تشريح|medicine|doctor/i.test(g)) tags.push('medicine');
-    if (/امتحان|نجاح|تفوق|درجة|exam/i.test(g)) tags.push('exam');
-    return tags;
-  }
-  function phrasePool(goal) {
-    var tags = goalTags(goal);
-    var own = APEX_PHRASES.filter(function (p) { return p.tags.some(function (t) { return tags.indexOf(t) >= 0; }); })
-      .map(function (p) {
-        return { id: p.id, kind: 'apex', source: 'من APEX',
-          text: p.text.replace('{goal}', String(goal || '').trim() || 'هدفك') };
-      });
-    return own.concat(QUOTES);
-  }
-  function pickPhrase(goal, excludeId, seed) {
-    var pool = phrasePool(goal).filter(function (p) { return p.id !== excludeId; });
-    if (!pool.length) pool = phrasePool(goal);
-    var n = typeof seed === 'number' ? Math.abs(Math.floor(seed)) : Math.floor(Math.random() * 1e9);
-    return pool[n % pool.length];
-  }
-  /* Daily phrase: stable for the whole day unless user replaces it. */
-  function dailyPhrase(goal, date) {
-    var d = date || new Date();
-    var seed = d.getFullYear() * 372 + (d.getMonth() + 1) * 31 + d.getDate();
-    return pickPhrase(goal, null, seed * 7919);
-  }
-
   /* ---- reminder policy (pure) ---- */
   function timeToMin(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function inQuietHours(date, start, end) {
@@ -224,8 +166,7 @@
     return { nodes: nodes, edges: edges };
   }
 
-  var Core = { QUOTES: QUOTES, APEX_PHRASES: APEX_PHRASES, phrasePool: phrasePool, pickPhrase: pickPhrase,
-    dailyPhrase: dailyPhrase, goalTags: goalTags, inQuietHours: inQuietHours, reminderDecision: reminderDecision,
+  var Core = { inQuietHours: inQuietHours, reminderDecision: reminderDecision,
     repeatAllows: repeatAllows, classifyHttp: classifyHttp, httpErrorText: httpErrorText,
     cleanMap: cleanMap, searchMap: searchMap };
   global.ApexMotivatorCore = Core;
@@ -233,7 +174,7 @@
   if (typeof document === 'undefined') return;
 
   /* ================= browser UI ================= */
-  var LS_MOT = 'apex.motivator.v1', LS_KMAP = 'apex.knowledge.v1', LS_PENDING = 'apex.knowledge.pending.v1';
+  var LS_KMAP = 'apex.knowledge.v1', LS_PENDING = 'apex.knowledge.pending.v1';
   function lsGet(k, fb) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -252,10 +193,8 @@
     if (document.getElementById('apex-motivator-css')) return;
     var st = el('style'); st.id = 'apex-motivator-css';
     st.textContent =
-      '.apex-mot{margin:14px 0;padding:16px;border:1px solid var(--border,#d8dee9);border-radius:16px;background:var(--surface,#fff)}' +
-      '.apex-mot blockquote{margin:8px 0;font-size:1.12rem;line-height:1.9;font-weight:700}' +
-      '.apex-mot .src{font-size:.82rem;opacity:.85}.apex-mot .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}' +
-      '.apex-mot input[type=text],.apex-mot textarea,.apex-mot select,.apex-kmap input,.apex-kmap textarea,.apex-kmap select' +
+      '.apex-rem .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}' +
+      '.apex-rem input,.apex-rem textarea,.apex-rem select,.apex-kmap input,.apex-kmap textarea,.apex-kmap select' +
       '{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border,#cbd5e1);border-radius:10px;font:inherit;background:var(--surface,#fff);color:inherit}' +
       '.apex-kmap{margin:14px 0;padding:16px;border:1px solid var(--border,#d8dee9);border-radius:16px;background:var(--surface,#fff)}' +
       '.apex-kmap .node{border:1px solid var(--border,#d8dee9);border-radius:12px;padding:10px 12px;margin:8px 0}' +
@@ -266,60 +205,7 @@
     document.head.append(st);
   }
 
-  /* ---------- motivator ---------- */
-  function motState() {
-    return Object.assign({ goal: '', hidden: false, skipped: false, favorites: [], currentId: null, dayKey: '' },
-      lsGet(LS_MOT, {}));
-  }
-  function saveMot(s) { return lsSet(LS_MOT, s); }
-  function mountHome(host) {
-    if (!host) return;
-    ensureCss();
-    var s = motState();
-    host.textContent = '';
-    if (s.hidden) return; /* re-show from Settings */
-    var card = el('section', 'apex-mot'); card.setAttribute('aria-label', 'محفز الدراسة');
-    card.append(el('div', 'small muted', 'محفز الدراسة — عبارات أصلية من APEX واقتباسات موثقة المصدر فقط، بلا أي نموذج محلي.'));
-    if (!s.goal && !s.skipped) {
-      card.append(el('h3', null, 'شنو هدفك أو حلمك البتدرس عشانه؟'));
-      card.append(el('p', 'small muted', 'اكتبه بكلماتك، وحنخصّص عبارات التحفيز في الرئيسية حسبه. يتحفظ على جهازك فقط، وتقدر تعدّله أو تحذفه في أي وقت.'));
-      var inp = el('input'); inp.type = 'text'; inp.placeholder = 'مثال: أبقى طبيب ناجح وأخدم أهلي';
-      inp.setAttribute('aria-label', 'هدفك أو حلمك');
-      var row = el('div', 'row2');
-      row.append(btn('احفظ هدفي', 'primary', function () {
-        var v = inp.value.trim(); if (!v) { toast('اكتب هدفك أولًا أو اضغط تخطي.', 'err'); return; }
-        s.goal = v.slice(0, 200); s.currentId = null; saveMot(s); mountHome(host); toast('تم حفظ هدفك على جهازك.', 'ok');
-      }), btn('تخطي الآن', 'ghost', function () { s.skipped = true; saveMot(s); mountHome(host); }),
-      btn('إخفاء المحفز', 'ghost', function () { s.hidden = true; saveMot(s); mountHome(host); }));
-      card.append(inp, row); host.append(card); return;
-    }
-    var today = new Date(); var dayKey = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
-    var pool = phrasePool(s.goal);
-    var cur = pool.filter(function (p) { return p.id === s.currentId; })[0];
-    if (!cur || s.dayKey !== dayKey) { cur = dailyPhrase(s.goal, today); s.currentId = cur.id; s.dayKey = dayKey; saveMot(s); }
-    var fav = s.favorites.some(function (f) { return f.id === cur.id; });
-    card.append(el('blockquote', null, esc(cur.text)));
-    card.append(el('div', 'src', esc(cur.kind === 'apex' ? '— من APEX (عبارة أصلية)' : '— ' + cur.source)));
-    if (s.goal) card.append(el('div', 'small muted', 'هدفك: ' + esc(s.goal)));
-    var row2 = el('div', 'row2');
-    row2.append(
-      btn('عبارة أخرى', 'ghost', function () {
-        var nx = pickPhrase(s.goal, cur.id); s.currentId = nx.id; s.dayKey = dayKey; saveMot(s); mountHome(host);
-      }),
-      btn(fav ? 'محفوظة ✓' : 'احفظها', 'ghost', function () {
-        if (fav) s.favorites = s.favorites.filter(function (f) { return f.id !== cur.id; });
-        else s.favorites.push({ id: cur.id, text: cur.text, source: cur.source, kind: cur.kind, at: Date.now() });
-        saveMot(s); mountHome(host);
-      }),
-      btn(s.goal ? 'عدّل هدفي' : 'اكتب هدفي', 'ghost', function () { s.skipped = false; var g = s.goal; s.goal = '';
-        saveMot(s); mountHome(host); var i2 = host.querySelector('input'); if (i2) { i2.value = g; i2.focus(); } }),
-      btn('إخفاء', 'ghost', function () { s.hidden = true; saveMot(s); mountHome(host);
-        toast('أُخفي المحفز. تقدر ترجّعه من الإعدادات ← محفز الدراسة.'); })
-    );
-    card.append(row2); host.append(card);
-  }
-
-  /* ---------- reminders + motivator settings ---------- */
+  /* ---------- reminders settings ---------- */
   function prefsApi() { return global.__apexPrefs || null; }
   function notifState() {
     var api = prefsApi();
@@ -342,31 +228,8 @@
   function mountSettings(host) {
     if (!host) return;
     ensureCss(); host.textContent = '';
-    var s = motState(); var n = notifState();
+    var n = notifState();
     var wrap = el('div', 'apex-rem');
-    /* motivator controls */
-    wrap.append(el('h4', null, 'محفز الدراسة'));
-    wrap.append(el('p', 'small muted', 'عبارات أصلية موسومة «من APEX» واقتباسات/أمثال موثقة المصدر فقط. لا نماذج محلية نهائيًا.'));
-    var goalInp = el('input'); goalInp.type = 'text'; goalInp.value = s.goal || '';
-    goalInp.placeholder = 'هدفك أو حلمك'; goalInp.setAttribute('aria-label', 'هدفك أو حلمك');
-    var grow = el('div', 'row2'); grow.style.display = 'flex'; grow.style.gap = '8px'; grow.style.flexWrap = 'wrap';
-    grow.append(btn('احفظ الهدف', 'primary', function () {
-      s.goal = goalInp.value.trim().slice(0, 200); s.skipped = !s.goal; s.currentId = null; saveMot(s);
-      toast('تم حفظ الهدف.', 'ok'); mountSettings(host);
-    }), btn(s.hidden ? 'إظهار المحفز في الرئيسية' : 'إخفاء المحفز من الرئيسية', 'ghost', function () {
-      s.hidden = !s.hidden; saveMot(s); mountSettings(host);
-    }));
-    wrap.append(goalInp, grow);
-    if (s.favorites.length) {
-      wrap.append(el('h5', null, 'عبارات محفوظة (' + s.favorites.length + ')'));
-      s.favorites.forEach(function (f) {
-        var line = el('div', 'small', esc(f.text) + ' <span class="muted">— ' + esc(f.kind === 'apex' ? 'من APEX' : f.source) + '</span> ');
-        line.append(btn('حذف', 'ghost', function () {
-          s.favorites = s.favorites.filter(function (x) { return x.id !== f.id; }); saveMot(s); mountSettings(host);
-        }));
-        wrap.append(line);
-      });
-    }
     /* reminders */
     wrap.append(el('h4', null, 'تذكيرات الدراسة'));
     var perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
@@ -432,15 +295,15 @@
     grid.append(field('تكرار المراجعة/التنبيه', rep));
     wrap.append(grid);
     wrap.append(el('p', 'small muted', 'إكمال مهمة يلغي تذكيرها تلقائيًا. ساعات الهدوء والسقف اليومي يمنعان الإزعاج، والتأجيل متاح من الإشعار نفسه أو من زر «تأجيل الكل ساعة».'));
-    /* export / import of motivator + knowledge maps */
-    wrap.append(el('h4', null, 'تصدير واستيراد المحفز والخرائط المعرفية'));
+    /* export / import of knowledge maps (old motivator+knowledge files still restore their maps) */
+    wrap.append(el('h4', null, 'تصدير واستيراد الخرائط المعرفية'));
     var erow = el('div', 'row2'); erow.style.display = 'flex'; erow.style.gap = '8px'; erow.style.flexWrap = 'wrap';
     erow.append(btn('صدّر JSON', 'ghost', function () {
-      var data = { app: 'APEX 27', kind: 'apex-motivator-knowledge', version: 1, exportedAt: new Date().toISOString(),
-        motivator: motState(), knowledge: lsGet(LS_KMAP, { maps: [] }) };
+      var data = { app: 'APEX 27', kind: 'apex-knowledge', version: 1, exportedAt: new Date().toISOString(),
+        knowledge: lsGet(LS_KMAP, { maps: [] }) };
       var a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-      a.download = 'apex-motivator-knowledge.json'; a.click();
+      a.download = 'apex-knowledge.json'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
     }));
     var fileInp = el('input'); fileInp.type = 'file'; fileInp.accept = '.json,application/json'; fileInp.style.display = 'none';
@@ -448,8 +311,7 @@
       var f = fileInp.files && fileInp.files[0]; if (!f) return;
       f.text().then(function (txt) {
         var d = JSON.parse(txt);
-        if (!d || d.kind !== 'apex-motivator-knowledge') throw new Error('ملف غير معروف');
-        if (d.motivator) lsSet(LS_MOT, d.motivator);
+        if (!d || (d.kind !== 'apex-knowledge' && d.kind !== 'apex-motivator-knowledge')) throw new Error('ملف غير معروف');
         if (d.knowledge && Array.isArray(d.knowledge.maps)) {
           var cur = lsGet(LS_KMAP, { maps: [] }); var byId = {};
           cur.maps.forEach(function (m) { byId[m.id] = m; });
@@ -758,7 +620,7 @@
     } catch (e) { /* ignore */ }
   })();
 
-  global.ApexMotivator = { mountHome: mountHome, mountSettings: mountSettings,
+  global.ApexMotivator = { mountSettings: mountSettings,
     mountKnowledge: mountKnowledge, core: Core };
   /* audit fix: this script is deferred, so the first home render can run
      before ApexMotivator exists and leave an empty host forever. When the
@@ -766,12 +628,10 @@
      created later mounts itself, since ApexMotivator exists by then). */
   try {
     if (typeof document !== 'undefined') {
-      var mh = document.getElementById('apex-motivator-home');
-      if (mh && !mh.firstChild) mountHome(mh);
-      var ms = document.getElementById('apex-motivator-settings');
+      var ms = document.getElementById('apex-reminders-settings');
       if (ms && !ms.firstChild) mountSettings(ms);
       var mk = document.getElementById('apex-knowledge-map');
       if (mk && !mk.firstChild) mountKnowledge(mk);
     }
-  } catch (e) { console.warn('motivator remount', e); }
+  } catch (e) { console.warn('reminders remount', e); }
 })(typeof window !== 'undefined' ? window : globalThis);

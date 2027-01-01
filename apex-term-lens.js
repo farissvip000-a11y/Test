@@ -457,49 +457,249 @@
     .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').trim(); };
   var normArKey = function (s) { return norm(s).replace(/^ال/, ''); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  /* Offline sentence translation: every word from the local dictionary
-     (inflected forms included) + grammar rules for auxiliaries, negation,
-     questions and articles. Labeled approximate — unknown words are
-     marked, never invented. */
+  /* ---------- accuracy engine (Fariss 2027-01-01 «بأعلى دقة», ChatGPT
+     meeting prompt P0+P1): exact always wins and is never replaced;
+     phrases longest-match before single words; irregular morphology;
+     context senses (patient=مريض in medical text, bank account vs river
+     bank, long≠lung); negation/question/during-while-for grammar;
+     adjective-after-noun Arabic order; fuzzy typo = suggestion only.
+     Unknown words are marked, never invented. No pronunciation. */
+  var PHRASES = {
+    'in spite of':'رغم', 'despite':'رغم', 'due to':'بسبب', 'because of':'بسبب',
+    'in addition to':'بالإضافة إلى', 'in addition':'بالإضافة إلى ذلك',
+    'as well as':'وكذلك', 'as well':'أيضاً', 'instead of':'بدلاً من',
+    'according to':'وفقاً لـ', 'such as':'مثل', 'for example':'على سبيل المثال',
+    'in fact':'في الواقع', 'of course':'بالطبع', 'in order to':'من أجل أن',
+    'so that':'حتى', 'as soon as':'بمجرد أن', 'as long as':'طالما',
+    'give up':'يستسلم / يتخلى عن', 'look after':'يعتني بـ', 'look for':'يبحث عن',
+    'look at':'ينظر إلى', 'look up':'يبحث في مرجع', 'take care of':'يعتني بـ',
+    'carry out':'ينفّذ / يجري', 'lead to':'يؤدي إلى', 'result in':'يؤدي إلى',
+    'result from':'ينتج عن', 'consist of':'يتكون من', 'depend on':'يعتمد على',
+    'suffer from':'يعاني من', 'complain of':'يشكو من', 'associated with':'مرتبط بـ',
+    'related to':'مرتبط بـ', 'caused by':'ناتج عن', 'known as':'يُعرف بـ',
+    'called':'يُسمى', 'made up of':'مكوّن من', 'divided into':'ينقسم إلى',
+    'bank account':'حساب مصرفي', 'river bank':'ضفة النهر',
+    'blood pressure':'ضغط الدم', 'heart rate':'معدل ضربات القلب',
+    'side effect':'أثر جانبي', 'side effects':'آثار جانبية',
+    'at least':'على الأقل', 'at most':'على الأكثر', 'in general':'عموماً',
+    'in particular':'بشكل خاص', 'on the other hand':'من ناحية أخرى',
+    'in contrast':'في المقابل', 'as a result':'نتيجة لذلك',
+    'take place':'يحدث', 'find out':'يكتشف', 'point out':'يشير إلى',
+    'make sure':'يتأكد', 'go on':'يستمر', 'come from':'يأتي من',
+    'belong to':'ينتمي إلى', 'refer to':'يشير إلى', 'deal with':'يتعامل مع',
+    'based on':'بناءً على', 'rather than':'بدلاً من', 'more than':'أكثر من',
+    'less than':'أقل من', 'a lot of':'كثير من', 'lots of':'كثير من',
+    'each other':'بعضهم بعضاً', 'in front of':'أمام', 'next to':'بجوار',
+    'in charge of':'مسؤول عن', 'in terms of':'من حيث', 'with regard to':'فيما يتعلق بـ'
+  };
+  /* Sentence-context senses: dictionary first sense is often the general
+     one; in APEX sheets the medical sense is the right default. */
+  var CONTEXT = { patient:'مريض', patients:'مرضى', smoke:'يدخّن', rest:'يستريح',
+    account:'حساب', discharge:'إفرازات / خروج من المستشفى', tender:'مؤلم عند اللمس',
+    culture:'مزرعة ميكروبية', medium:'وسط / وسيط', cell:'خلية', cells:'خلايا',
+    tissue:'نسيج', organ:'عضو', joint:'مفصل', acute:'حاد', severe:'شديد',
+    chronic:'مزمن', positive:'إيجابي / موجب', negative:'سلبي / سالب',
+    sensitive:'حسّاس', present:'حاضر / موجود', subject:'موضوع',
+    degree:'درجة', scale:'مقياس', lead:'يؤدي / يقود', close:'يغلق / قريب',
+    healthy:'سليم / صحي', student:'طالب', book:'كتاب', damaged:'تالف',
+    injured:'مصاب', broken:'مكسور', affected:'متأثر', involved:'مصاب / متورط' };
+  var IRREGULAR = { went:'go', gone:'go', better:'good', best:'good',
+    worse:'bad', worst:'bad', children:'child', men:'man', women:'woman',
+    teeth:'tooth', feet:'foot', mice:'mouse', geese:'goose', people:'person',
+    was:'be', were:'be', been:'be', has:'have', had:'have', did:'do', done:'do',
+    said:'say', took:'take', taken:'take', gave:'give', given:'give',
+    saw:'see', seen:'see', came:'come', made:'make', found:'find',
+    thought:'think', brought:'bring', began:'begin', begun:'begin',
+    wrote:'write', written:'write', spoke:'speak', spoken:'speak',
+    broke:'break', broken:'break', chose:'choose', chosen:'choose',
+    drove:'drive', driven:'drive', ate:'eat', eaten:'eat', fell:'fall',
+    felt:'feel', kept:'keep', left:'leave', met:'meet', paid:'pay',
+    ran:'run', sat:'sit', stood:'stand', told:'tell', understood:'understand',
+    grew:'grow', grown:'grow', knew:'know', known:'know', threw:'throw',
+    wore:'wear', won:'win', lost:'lose', sent:'send', built:'build',
+    became:'become', held:'hold', heard:'hear', slept:'sleep', spent:'spend',
+    taught:'teach', caught:'catch', bought:'buy', drank:'drink', sang:'sing',
+    swam:'swim', drew:'draw', forgot:'forget', forgotten:'forget',
+    hid:'hide', hidden:'hide', rode:'ride', rose:'rise', shook:'shake',
+    stole:'steal', woke:'wake', lives:'life', wives:'wife', knives:'knife',
+    leaves:'leaf', wolves:'wolf', halves:'half', data:'datum', criteria:'criterion',
+    phenomena:'phenomenon', bacteria:'bacterium', diagnoses:'diagnosis',
+    analyses:'analysis', crises:'crisis', indices:'index', matrices:'matrix',
+    vertebrae:'vertebra', bronchi:'bronchus', alveoli:'alveolus',
+    nuclei:'nucleus', fungi:'fungus', stimuli:'stimulus', thrombi:'thrombus',
+    emboli:'embolus', ganglia:'ganglion', foramina:'foramen', septa:'septum',
+    ova:'ovum', spermatozoa:'spermatozoon', villi:'villus', gyri:'gyrus',
+    sulci:'sulcus', foci:'focus', radii:'radius', humeri:'humerus',
+    femora:'femur', tibiae:'tibia', fibulae:'fibula', scapulae:'scapula',
+    clavicles:'clavicle', patellae:'patella', phalanges:'phalanx',
+    metacarpi:'metacarpus', carpals:'carpal', tarsals:'tarsal' };
+  var ADJECTIVES = { severe:1, acute:1, chronic:1, long:1, short:1, large:1,
+    small:1, great:1, major:1, minor:1, upper:1, lower:1, anterior:1,
+    posterior:1, medial:1, lateral:1, superficial:1, deep:1, proximal:1,
+    distal:1, internal:1, external:1, healthy:1, normal:1, abnormal:1,
+    common:1, rare:1, important:1, main:1, primary:1, secondary:1,
+    first:1, second:1, third:1, last:1, new:1, old:1, young:1, high:1,
+    low:1, strong:1, weak:1, hard:1, soft:1, thin:1, thick:1, wide:1,
+    narrow:1, round:1, flat:1, smooth:1, rough:1, right:1, left:1,
+    central:1, peripheral:1, total:1, partial:1, complete:1, sudden:1,
+    gradual:1, mild:1, moderate:1, serious:1, dangerous:1, painful:1 };
   function firstSense(ar) {
-    return String(ar || '').split('/')[0].replace(/\([^)]*\)/g, '').trim();
+    return String(ar || '').split('/')[0].split(',')[0].split('،')[0]
+      .replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function wordAr(w) {
+    if (CONTEXT[w]) return firstSense(CONTEXT[w]);
+    if (DICT[w]) return firstSense(DICT[w][0]);
+    var h = lookup(w);
+    return h ? firstSense(h.ar) : null;
   }
   function translateSentence(raw) {
     var text = String(raw || '').trim();
     if (!text) return null;
-    var known = 0, total = 0, map = [];
+    var known = 0, total = 0, map = [], unknown = [];
     var AUX = { the:'', a:'', an:'', is:'', are:'', am:'', be:'', been:'قد', being:'',
       was:'كان', were:'كانوا', will:'سوف', would:'سوف', can:'يستطيع أن', could:'يستطيع أن',
       must:'يجب أن', should:'ينبغي أن', may:'قد', might:'قد', shall:'سوف',
       not:'لا', never:'أبداً لا', no:'لا', do:'', does:'', did:'',
-      has:'قد', have:'قد', had:'كان قد', having:'', to:'أن', of:'من', by:'بواسطة' };
+      has:'قد', have:'قد', had:'كان قد', having:'', to:'أن', of:'من', by:'بواسطة',
+      during:'أثناء', while:'بينما', for:'لأجل' };
     var QUESTION_AUX = { do:1, does:1, did:1, is:1, are:1, was:1, were:1, can:1, could:1, will:1, would:1, has:1, have:1, should:1, must:1 };
+    var NEG = { did:'لم', does:'لا', do:'لا', will:'لن', would:'لن', can:'لا يستطيع أن',
+      could:'لا يستطيع أن', must:'يجب ألا', should:'ينبغي ألا', is:'ليس', are:'ليس',
+      was:'لم يكن', were:'لم يكونوا', has:'لم', have:'لم', had:'لم يكن قد' };
+    var DURATION = { hour:1, hours:1, day:1, days:1, week:1, weeks:1, month:1,
+      months:1, year:1, years:1, minute:1, minutes:1, second:1, seconds:1, long:1 };
     var sentences = text.match(/[^.!?؟]+[.!?؟]?/g) || [text];
     var outSentences = sentences.map(function (sent) {
       var isQ = /\?\s*$/.test(sent);
-      var words = norm(sent).split(' ').filter(Boolean);
-      var out = [];
-      words.forEach(function (w, i) {
+      var words = norm(sent).split(' ').filter(Boolean)
+        .map(function (w) { return w.replace(/n't$/, ' not').replace(/'s$/, ''); })
+        .join(' ').split(' ').filter(Boolean);
+      var out = []; /* {ar, en, adj} tokens for Arabic reordering */
+      var pendingThe = false;
+      var i = 0;
+      while (i < words.length) {
+        var w = words[i];
+        /* longest phrase match first (give up, due to, bank account...) */
+        var matched = null;
+        for (var len = Math.min(4, words.length - i); len >= 2; len--) {
+          var ph = words.slice(i, i + len).join(' ');
+          if (PHRASES[ph]) { matched = { ph: ph, ar: PHRASES[ph], len: len }; break; }
+          if (DICT[ph]) { matched = { ph: ph, ar: firstSense(DICT[ph][0]), len: len }; break; }
+        }
+        if (matched) {
+          total += matched.len; known += matched.len;
+          out.push({ ar: matched.ar, en: matched.ph });
+          map.push(matched.ph + ' = ' + matched.ar); i += matched.len; continue;
+        }
+        /* I was + -ing = كنت + أفعل (While I was studying = بينما كنت أدرس) */
+        if (w === 'i' && words[i + 1] === 'was') {
+          total += 2; known += 2;
+          out.push({ ar: 'كنت', en: 'i was' }); map.push('I was = كنت'); i += 2; continue;
+        }
         total++;
-        var ww = w.replace(/'s$/, '').replace(/n't$/, ' not');
-        if (i === 0 && isQ && QUESTION_AUX[ww]) { known++; map.push(w + ' = هل'); out.push('هل'); return; }
-        if (ww in AUX) { known++; if (AUX[ww]) { out.push(AUX[ww]); map.push(w + ' = ' + AUX[ww]); } else map.push(w + ' = (تُحذف عربياً)'); return; }
-        var h = DICT[ww] ? { ar: DICT[ww][0] } : null;
-        if (!h) { var one = lookup(ww); if (one && one.term === ww) h = one; }
-        if (h) { known++; var ar = firstSense(h.ar); out.push(ar); map.push(w + ' = ' + ar); }
-        else { out.push(w + '؟'); map.push(w + ' = ؟'); }
-      });
-      return out.join(' ') + (isQ ? '؟' : '.');
+        if (i === 0 && isQ && QUESTION_AUX[w]) { known++; map.push(w + ' = هل'); out.push({ ar: 'هل', en: w }); i++; continue; }
+        /* negation: did not = لم, will not = لن, is not = ليس ... */
+        if (NEG[w] && words[i + 1] === 'not') {
+          total++; known += 2;
+          out.push({ ar: NEG[w], en: w + ' not' }); map.push(w + ' not = ' + NEG[w]);
+          i += 2; continue;
+        }
+        if (w === 'cannot' || (w === 'can' && words[i + 1] === 'not')) {
+          if (w === 'can') total++;
+          known += (w === 'can' ? 2 : 1);
+          out.push({ ar: 'لا يستطيع أن', en: 'cannot' }); map.push('cannot = لا يستطيع أن');
+          i += (w === 'can' ? 2 : 1); continue;
+        }
+        /* for + duration = لمدة (for two hours), else لأجل */
+        if (w === 'for' && (DURATION[words[i + 1]] || DURATION[words[i + 2]])) {
+          known++; out.push({ ar: 'لمدة', en: w }); map.push('for = لمدة'); i++; continue;
+        }
+        /* while + was/were + -ing = بينما كنت/كان + فعل مضارع */
+        if ((w === 'was' || w === 'were') && /ing$/.test(words[i + 1] || '')) {
+          known++; out.push({ ar: w === 'was' ? 'كان' : 'كانوا', en: w }); map.push(w + ' = كان'); i++; continue;
+        }
+        if (w in AUX) {
+          known++;
+          if (w === 'the') pendingThe = true;
+          if (AUX[w]) { out.push({ ar: AUX[w], en: w }); map.push(w + ' = ' + AUX[w]); }
+          else map.push(w + ' = (تُحذف عربياً)');
+          i++; continue;
+        }
+        var ar = wordAr(w);
+        if (ar && out.length && out[out.length - 1].ar === 'كنت' && /ing$/.test(w))
+          ar = 'أ' + ar.replace(/^ي/, '');
+        if (ar) {
+          known++;
+          /* definite article: the student = الطالب (not before verbs) */
+          if (pendingThe && !ADJECTIVES[w] && !/^(ي|ت|أ|ن)/.test(ar) && ar.indexOf('ال') !== 0)
+            ar = 'ال' + ar;
+          pendingThe = false;
+          out.push({ ar: ar, en: w, adj: !!ADJECTIVES[w] }); map.push(w + ' = ' + ar);
+        }
+        else { unknown.push(w); out.push({ ar: w + '؟', en: w }); map.push(w + ' = ؟'); }
+        i++;
+      }
+      /* Arabic verbal sentence: subject + present verb -> verb + subject
+         (The student reads = يقرأ الطالب). Conservative: only first two
+         tokens, verb Arabic starting ي/ت, no negation/question first. */
+      if (out.length >= 2 && out[0].en && out[1].en &&
+          !/^(هل|لا|لم|لن|ليس|بينما|أثناء)/.test(out[0].ar) &&
+          /^[يت]/.test(out[1].ar) && !/^[يت]/.test(out[0].ar) &&
+          /(s|es)$/.test(out[1].en)) {
+        var sv = out[0]; out[0] = out[1]; out[1] = sv;
+      }
+      /* Arabic order: adjective after its noun (severe pain = ألم شديد,
+         long road = طريق طويل); never swap into a verb/auxiliary. */
+      for (var j = 0; j + 1 < out.length; j++) {
+        if (out[j].adj && out[j + 1].ar && !out[j + 1].adj &&
+            !/^(هل|لا|لم|لن|ليس|سوف|كان|قد|يجب|ينبغي|يستطيع)/.test(out[j + 1].ar) &&
+            out[j + 1].en && !(out[j + 1].en in AUX)) {
+          var tmp = out[j]; out[j] = out[j + 1]; out[j + 1] = tmp; j++;
+        }
+      }
+      return out.map(function (t) { return t.ar; }).join(' ') + (isQ ? '؟' : '.');
     });
+    var confidence = unknown.length === 0 ? 'عالية' : (known >= total * 0.8 ? 'متوسطة' : 'منخفضة');
     return { term: norm(text), ar: outSentences.join(' '),
-      explain: 'ترجمة جملة أوفلاين كلمة كلمة مع قواعد مساعدة: ' + map.join('، ') + '.',
-      clinical: '', source: 'قاموس محلي — ترجمة جملة تقريبية، بدون نت',
-      known: known, total: total };
+      explain: 'ترجمة جملة أوفلاين (عبارات وسياق وقواعد نفي/سؤال): ' + map.join('، ') +
+        '. الثقة: ' + confidence + (unknown.length ? ' — كلمات غير معروفة: ' + unknown.join('، ') : '') + '.',
+      clinical: '', source: 'قاموس محلي — ترجمة جملة' + (unknown.length ? ' تقريبية' : '') + '، بدون نت',
+      known: known, total: total, unknown: unknown, confidence: confidence };
+  }
+  /* Bounded Levenshtein for typo suggestions only. */
+  function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur[0] = i; var rowMin = cur[0];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cur[j] < rowMin) rowMin = cur[j];
+      }
+      if (rowMin > max) return max + 1;
+      var t = prev; prev = cur; cur = t;
+    }
+    return prev[b.length];
+  }
+  function suggest(prefix, limit) {
+    var p = norm(prefix); if (!p || p.indexOf(' ') >= 0) return [];
+    var out = [];
+    Object.keys(DICT).forEach(function (en) {
+      if (en.indexOf(p) === 0 && en !== p) out.push(en);
+    });
+    var shard = GH[p.charAt(0)] || (window.ApexTermGh && window.ApexTermGh[p.charAt(0)]);
+    if (shard) Object.keys(shard).forEach(function (en) {
+      if (en.indexOf(p) === 0 && en !== p && out.indexOf(en) < 0) out.push(en);
+    });
+    return out.sort(function (a, b) { return a.length - b.length || (a < b ? -1 : 1); }).slice(0, limit || 5);
   }
   var arIndex = null, arIndexSize = -1;
   function lookup(term) {
     var k = norm(term);
     if (DICT[k]) return { term: k, ar: DICT[k][0], explain: DICT[k][1], clinical: DICT[k][2] || '', source: 'قاموس محلي — بدون نت' };
+    if (PHRASES[k]) return { term: k, ar: PHRASES[k], explain: 'عبارة مركبة تُترجم كوحدة واحدة، لا كلمة كلمة.', clinical: '', source: 'قاموس محلي — عبارة، بدون نت' };
     var c = cacheGet(k);
     if (c) return { term: k, ar: c.ar || '', explain: c.explain || '', clinical: c.clinical || '', source: 'محفوظ عندك' + (c.by ? ' — من ' + c.by : '') };
     var gh = ghLookup(k);
@@ -511,14 +711,26 @@
       if (!arIndex || arIndexSize !== size) {
         arIndex = {}; arIndexSize = size;
         Object.keys(DICT).forEach(function (en) {
-          var ak = normArKey(DICT[en][0] || '');
-          if (ak && !arIndex[ak]) arIndex[ak] = en;
+          String(DICT[en][0] || '').split(/[\/,،]/).forEach(function (sense) {
+            var ak = normArKey(sense.replace(/\([^)]*\)/g, ''));
+            if (ak && ak.indexOf(' ') < 0 && !arIndex[ak]) arIndex[ak] = en;
+          });
         });
       }
       var hitEn = arIndex[normArKey(k)];
       if (hitEn) return { term: hitEn, ar: DICT[hitEn][0], explain: DICT[hitEn][1],
         clinical: DICT[hitEn][2] || '', source: 'قاموس محلي — بحث بالعربية، بدون نت' };
       return null;
+    }
+    /* Irregular forms (went->go, better->good, vertebrae->vertebra):
+       exact entry above already won; this only fires when absent. */
+    if (IRREGULAR[k] && k.indexOf(' ') < 0) {
+      var ib = IRREGULAR[k];
+      if (DICT[ib]) return { term: k, ar: DICT[ib][0], explain: DICT[ib][1],
+        clinical: DICT[ib][2] || '',
+        source: 'قاموس محلي — صيغة شاذة من «' + ib + '»، بدون نت' };
+      var igh = ghLookup(ib);
+      if (igh) { igh.term = k; igh.explain += ' — صيغة شاذة من «' + ib + '»'; return igh; }
     }
     /* Inflected forms of a known word (muscles, arteries, attached,
        attaching, larger, quickly) resolve to the base entry, labeled. */
@@ -555,20 +767,27 @@
       var st = translateSentence(term);
       if (st && st.known >= Math.ceil(st.total / 2)) return st;
     }
-    /* Typo suggestion (kidny -> kidney), labeled as a suggestion in
-       the card — the typed term is never silently replaced. */
-    if (k.length >= 4 && k.indexOf(' ') < 0) {
-      var S = window.ApexIdentitySearch;
-      var best = null, bestSc = 0;
-      Object.keys(DICT).forEach(function (en) {
-        if (en.indexOf(' ') >= 0 || Math.abs(en.length - k.length) > 2) return;
-        var sc = S ? S.scoreTokens(k, S.weightedTokens(en, [])) : -1;
-        if (sc > bestSc) { bestSc = sc; best = en; }
-      });
-      if (best && bestSc >= 50 && best !== k)
-        return { term: best, ar: DICT[best][0], explain: DICT[best][1],
-          clinical: DICT[best][2] || '',
+    /* Typo suggestion (lunng -> lung, kidny -> kidney) by bounded edit
+       distance over the local dictionary + loaded GitHub shard. Exact
+       entries returned above are NEVER replaced; this is labeled
+       «هل تقصد؟» and the typed term stays visible in the card. */
+    if (k.length >= 4 && k.indexOf(' ') < 0 && /^[a-z-]+$/.test(k)) {
+      var maxD = k.length >= 8 ? 2 : 1;
+      var best = null, bestD = maxD + 1;
+      var consider = function (en) {
+        if (en.indexOf(' ') >= 0 || en === k) return;
+        var d = editDistance(k, en, maxD);
+        if (d < bestD || (d === bestD && best && en.length < best.length)) { bestD = d; best = en; }
+      };
+      Object.keys(DICT).forEach(consider);
+      var shard = GH[k.charAt(0)] || (window.ApexTermGh && window.ApexTermGh[k.charAt(0)]);
+      if (shard) Object.keys(shard).forEach(consider);
+      if (best && bestD <= maxD) {
+        var bh = DICT[best] ? { ar: DICT[best][0], explain: DICT[best][1], clinical: DICT[best][2] || '' }
+          : ghLookup(best);
+        if (bh) return { term: best, ar: bh.ar, explain: bh.explain, clinical: bh.clinical || '',
           source: 'هل تقصد «' + best + '»؟ كتبت «' + k + '» — ده أقرب مصطلح في القاموس، تحقق منه.' };
+      }
     }
     return null;
   }
@@ -1153,5 +1372,5 @@
   });
 
   css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
-  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
+  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, suggest: suggest, editDistance: editDistance, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();

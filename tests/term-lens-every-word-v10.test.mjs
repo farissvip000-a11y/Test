@@ -52,7 +52,7 @@ ok(s1.ar.includes('ألم') && s1.ar.includes('حركة'), 'sentence pain/moveme
 const s2 = L.translateSentence('Does the muscle cause pain?');
 ok(s2.ar.startsWith('هل') && s2.ar.endsWith('؟'), 'question sentence: ' + s2.ar);
 const s3 = L.translateSentence('The nerve is not damaged.');
-ok(s3.ar.includes('لا'), 'negation sentence: ' + s3.ar);
+ok(s3.ar.includes('ليس') && s3.ar.includes('تالف'), 'negation sentence: ' + s3.ar);
 const s4 = L.translateSentence('You must rest.');
 ok(s4.ar.includes('يجب'), 'must sentence: ' + s4.ar);
 // decomposition still honest
@@ -72,5 +72,34 @@ for (const w of ['during','fetal','namely','apart','ahead','wield','goose','ossi
   ok(!!L.ghLookup(w), 'github shard word: ' + w);
 ok(L.ghLookup('during').ar.includes('أثناء'), 'github during: ' + L.ghLookup('during').ar);
 ok(!!L.lookup('wielded') || !!L.lookup('wield'), 'verb form wield/wielded resolves');
+
+// --- accuracy engine (Fariss 2027-01-01 «بأعلى دقة», ChatGPT P0+P1) ---
+ok(L.translateSentence('The student reads the book.').ar.includes('يقرأ الطالب الكتاب'), 'VSO order');
+ok(L.translateSentence('The patient did not rest.').ar.includes('لم يستريح'), 'did not = لم');
+ok(L.translateSentence('She will not come.').ar.includes('لن'), 'will not = لن');
+ok(L.translateSentence('He does not smoke.').ar.includes('لا يدخّن'), 'does not smoke');
+ok(L.translateSentence('During the lecture').ar.includes('أثناء المحاضرة'), 'during + noun');
+ok(L.translateSentence('While I was studying').ar.includes('بينما كنت أدرس'), 'while + clause');
+ok(L.translateSentence('for two hours').ar.includes('لمدة'), 'for + duration = لمدة');
+ok(L.translateSentence('severe pain').ar.includes('ألم شديد'), 'adjective after noun');
+ok(L.translateSentence('long road').ar.includes('طريق طويل'), 'long road context');
+ok(L.translateSentence('lung is healthy').ar.includes('رئة سليم'), 'lung healthy context');
+ok(L.lookup('bank account').ar.includes('حساب مصرفي'), 'bank account phrase');
+ok(L.lookup('river bank').ar.includes('ضفة النهر'), 'river bank phrase');
+ok(L.lookup('give up').ar.includes('يستسلم'), 'phrasal give up');
+ok(L.lookup('look after').ar.includes('يعتني'), 'phrasal look after');
+ok(L.translateSentence('due to pain').ar.includes('بسبب'), 'due to phrase in sentence');
+ok(L.translateSentence('in addition to pain').ar.includes('بالإضافة إلى'), 'in addition to');
+ok(!!L.lookup('vertebrae') && L.lookup('vertebrae').source.includes('شاذة'), 'irregular vertebrae');
+ok(!!L.lookup('studied'), 'studied resolves');
+ok(!!L.lookup('went') && !!L.lookup('better') && !!L.lookup('children'), 'irregular went/better/children');
+const typo = L.lookup('lunng');
+ok(!!typo && typo.term === 'lung' && typo.source.includes('هل تقصد'), 'typo lunng -> lung suggestion only: ' + (typo && typo.term));
+ok(L.lookup('long').term === 'long' && L.lookup('lung').term === 'lung', 'exact never replaced');
+ok(L.suggest('kid').length > 0 && L.suggest('kid')[0].startsWith('kid'), 'prefix suggest: ' + L.suggest('kid'));
+const conf = L.translateSentence('The patient has severe pain during movement.');
+ok(conf.confidence === 'عالية' && conf.unknown.length === 0, 'confidence high: ' + conf.ar);
+ok(L.translateSentence('xqzwkj pain').unknown.includes('xqzwkj'), 'unknown marked never invented');
+
 console.log(`term-lens-every-word: PASS ${pass} FAIL ${fail} entries=${entries.length} github=${ghTotal} functional=${L.functionalSize}`);
 process.exit(fail ? 1 : 0);
