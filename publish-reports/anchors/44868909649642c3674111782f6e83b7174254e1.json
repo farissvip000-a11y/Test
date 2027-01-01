@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "44868909649642c3674111782f6e83b7174254e1",
+ "zolai_report_path": "outbox/report-10-anatomy-label-zoom-20270101-10-2027-01-01.md",
+ "report_committed_at": "2027-01-01T07:10:41Z",
+ "report_content_sha": "72584fdb458aa091229d8d276202a982c654f0ad399814620de18020b6f217b6",
+ "report_blob_sha": "f4cca3b26920499eaa0b1ed3fb21418e0abd5cc4",
+ "gate_checked_at": "2027-01-01T09:10:43.787134+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
