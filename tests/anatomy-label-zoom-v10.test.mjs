@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const vt=fs.readFileSync(new URL('../apex-vt.js',import.meta.url),'utf8');
+const ov=fs.readFileSync(new URL('../apex-anatomy-overlay.js',import.meta.url),'utf8');
+const rig=fs.readFileSync(new URL('../apex-msk-rig.js',import.meta.url),'utf8');
+let p=0,f=0;const t=(n,ok)=>{ok?p++:f++;console.log((ok?'PASS ':'FAIL ')+n)};
+t('batch cull by sphere not centre',vt.includes('if (w + r <= 0.01) return false'));
+t('dynamic near far',vt.includes('Math.max(0.001, cam.dist * 0.04)'));
+t('zoom min 0.30 not 0.15',!vt.includes('Math.max(0.15'));
+t('left bone parts mirrored vt',vt.includes("p.side === 'left'")&&vt.includes('1 - a[1]'));
+t('left bone parts mirrored overlay',ov.includes("x.side === 'left'"));
+t('overlay min distance safer',ov.includes('radius * 0.65'));
+t('ghost double side',ov.includes('side: THREE.DoubleSide'));
+t('rig min distance',rig.includes('controls.minDistance = 0.25'));
+console.log(`anatomy-label-zoom ${p}/${p+f}`);process.exit(f?1:0);

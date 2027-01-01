@@ -2314,13 +2314,20 @@ async function render(root) {
       if (idPass) { offscreen = ensurePickTarget(); gl.bindFramebuffer(gl.FRAMEBUFFER, offscreen ? pickFbo : null);
         if (pickRect) { gl.enable(gl.SCISSOR_TEST); gl.scissor(pickRect[0], pickRect[1], pickRect[2], pickRect[3]); } }
       else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
+      gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, Math.max(0.001, cam.dist * 0.04), cam.dist + 6); /* Fariss 2027-01-01 zoom: dynamic near/far */ const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
       gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[clipAxis] + clipFrac * Math.max(0.001, allB.b[clipAxis] - allB.a[clipAxis])); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'clipAxis'), clipAxis); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); gl.uniform3fv(U(prg, 'motTrans'), motion.trans || [0,0,0]); gl.uniform1f(U(prg, 'heartOn'), heart.on); gl.uniform1f(U(prg, 'heartPhase'), heart.phase); gl.uniform3fv(U(prg, 'heartCenter'), heart.center); gl.uniform1f(U(prg, 'heartBase'), heart.base); gl.uniform1f(U(prg, 'skelOn'), heart.skelOn); gl.uniform1f(U(prg, 'skelPhase'), heart.skelPhase); gl.uniform3fv(U(prg, 'skelCenter'), heart.skelCenter); gl.uniform1f(U(prg, 'segOn'), motion.segOn || 0); if (motion.segOn && motion.segQ) { gl.uniform4fv(U(prg, 'segQ[0]'), motion.segQ); gl.uniform3fv(U(prg, 'segT[0]'), motion.segT); } // v5.231 axial section + muscle motion
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); gl.uniform1f(U(PI, 'pickGhost'), pickGhost ? 1 : 0); } else { gl.disable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); } /* perf+quality: opaque pass alpha=1, blend only in ghost pass below */
       const ghostBatches = refreshStates();
-      const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
-        const x = (m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w, y = (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w;
-        const mg = 1.15 + ((p.radius + explode * (p.maxOff || 0)) * 2.2) / w; return x > -mg && x < mg && y > -mg && y < mg; }; // explode-aware margin
+      const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15];
+        const r = p.radius + explode * (p.maxOff || 0);
+        /* Fariss 2027-01-01: batch centre crossing the eye deleted the
+           whole model at zoom — cull by sphere, not centre. */
+        if (w + r <= 0.01) return false;
+        const ww = Math.max(w, 0.05);
+        const x = (m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / ww, y = (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / ww;
+        const mgY = 1.15 + (r * 2.4) / ww;
+        const mgX = 1.15 + (r * 2.4) / (ww * Math.min(1, cv.width / Math.max(1, cv.height)));
+        return x > -mgX && x < mgX && y > -mgY && y < mgY; };
       const drawBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
@@ -2417,7 +2424,13 @@ async function render(root) {
     function bonePartLabels(p) {
       if (!p || !isBonePart(p) || !p.bbox) return []; /* v5.414 bones loaded as region/pack layers keep their named derived parts */
       const en = String(p.en || '').toLowerCase();
-      for (const [re, list] of BONE_PARTS) if (re.test(en)) return list;
+      for (const [re, list] of BONE_PARTS) if (re.test(en)) {
+        /* Fariss 2027-01-01 label lines: fractions are medial->lateral
+           for the RIGHT side; mirror x for left bones or the pointer
+           lands on the opposite end. */
+        if (p.side === 'left') return list.map((a) => [a[0], 1 - a[1], a[2], a[3]]);
+        return list;
+      }
       return [];
     }
     /* v5.368 Fariss: «لوّن أجزاء العظمة، واسم الجزء عند ضغطه» + «العظمة
@@ -2905,7 +2918,7 @@ async function render(root) {
         const [a, b] = [...ptrs.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         if (pinchPrev && pinchPrev.d > 0 && d > 0) {
-          cam.dist = Math.max(0.15, Math.min(8, cam.dist * pinchPrev.d / d));
+          cam.dist = Math.max(0.30, Math.min(8, cam.dist * pinchPrev.d / d));
           panBy(mid.x - pinchPrev.mid.x, mid.y - pinchPrev.mid.y); }
         pinchPrev = { d, mid }; velYaw = velPitch = 0; dirty = true; return; }
       if (ptrs.size !== 1) return;
@@ -2942,7 +2955,7 @@ async function render(root) {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const base = zoomTarget || cam.dist;
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); // lines/pages -> px
-      zoomTarget = Math.max(0.15, Math.min(8, base * Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0012))));
+      zoomTarget = Math.max(0.30, Math.min(8, base * Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0012))));
       dirty = true; }, { passive: false });
     cv.addEventListener('dblclick', (e) => { e.preventDefault();
       const fit = fitDist();
@@ -2952,7 +2965,7 @@ async function render(root) {
       else if (e.key === 'ArrowRight') goto({ yaw: cam.yaw - step, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, 260);
       else if (e.key === 'ArrowUp') goto({ yaw: cam.yaw, pitch: Math.min(1.5, cam.pitch + step), dist: cam.dist, t: cam.t.slice() }, 260);
       else if (e.key === 'ArrowDown') goto({ yaw: cam.yaw, pitch: Math.max(-1.5, cam.pitch - step), dist: cam.dist, t: cam.t.slice() }, 260);
-      else if (e.key === '+' || e.key === '=') zoomTarget = Math.max(0.15, (zoomTarget || cam.dist) * 0.8);
+      else if (e.key === '+' || e.key === '=') zoomTarget = Math.max(0.30, (zoomTarget || cam.dist) * 0.8);
       else if (e.key === '-' || e.key === '_') zoomTarget = Math.min(8, (zoomTarget || cam.dist) * 1.25);
       else if (e.key === '0') goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
       else handled = false;
