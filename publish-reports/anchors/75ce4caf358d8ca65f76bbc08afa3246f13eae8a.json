@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "75ce4caf358d8ca65f76bbc08afa3246f13eae8a",
+ "zolai_report_path": "outbox/report-10-video-player-max-20270101-11-2027-01-01.md",
+ "report_committed_at": "2027-01-01T07:13:01Z",
+ "report_content_sha": "ec51d304f195560c303c1eb17339329640db51aec50d173787c67752ecea5ff2",
+ "report_blob_sha": "f7fd4f4f477ab15f285825ea25bf45a8a9c67e63",
+ "gate_checked_at": "2027-01-01T09:13:10.890519+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
