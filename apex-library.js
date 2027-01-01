@@ -3990,7 +3990,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     h('div', { class: 'vp-timeline' }, seekWrap, time, subProg),
     vpBar.bar, toolsRow);
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
-  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop, vtPop, keysPop);
+  const stage = h('div', { class: 'vp-stage vp-show vp-paused' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop, vtPop, keysPop);
   host.append(stage, vtHost);
   stage.dataset.kb = '1';
   stage._kb = { next: () => togglePlay(), prev: () => togglePlay() };
@@ -4052,7 +4052,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   v.addEventListener('volumechange', () => { vol.value = v.muted ? 0 : v.volume; mute.innerHTML = v.muted || v.volume === 0 ? ICON.mute : ICON.vol; });
   v.addEventListener('play', () => { wantPlay = true; play.innerHTML = ICON.pause; stage.classList.remove('vp-paused'); showUI(); window.apexStudy?.touch(); });
   v.addEventListener('pause', () => { if (!document.hidden && !bgA) wantPlay = false; else if (document.hidden && wantPlay) toBg(); play.innerHTML = ICON.play; stage.classList.add('vp-paused'); stage.classList.add('vp-show'); save(true); });
-  v.addEventListener('ended', () => { stage.classList.add('vp-show'); save(true); });
+  v.addEventListener('ended', () => { stage.classList.add('vp-show'); stage.classList.add('vp-paused'); play.innerHTML = ICON.play; save(true); });
   v.addEventListener('error', () => {
     const c = v.error ? v.error.code : 0;
     if ((c === 3 || c === 4) && altI < altTypes.length && !destroyed) { const keep = v.currentTime || 0; const old = url; url = URL.createObjectURL(new Blob([blob], { type: altTypes[altI++] })); v.src = url; v.load(); if (keep > 1) v.addEventListener('loadedmetadata', () => { try { v.currentTime = keep; } catch (e) { /* ignore */ } }, { once: true }); setTimeout(() => URL.revokeObjectURL(old), 0); return; }
@@ -4110,6 +4110,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   const style = document.createElement('style');
   style.textContent = '.vp-gest{position:absolute;inset:0;touch-action:none;z-index:1}' +
     '.vp-title,.vp-big{pointer-events:none}.vp-controls{z-index:4}.vp-stage:not(.vp-show) .vp-controls{pointer-events:none}' +
+    '.vp-stage.vp-paused .vp-big{opacity:1;transform:translate(-50%,-50%) scale(1)}' +
     '.vp-hud{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.62);color:#fff;padding:10px 18px;border-radius:14px;font-weight:700;font-size:18px;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;z-index:3;direction:ltr;text-align:center}' +
     '.vp-hud.on{opacity:1}.vp-hud .bar{display:block;width:150px;height:5px;background:rgba(255,255,255,.3);border-radius:3px;margin:8px auto 0;overflow:hidden}.vp-hud .bar i{display:block;height:100%;background:#fff}';
   stage.append(style);
@@ -4145,7 +4146,12 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       return;
     }
     lastTap = { t: now, x: e.clientX, y: e.clientY };
-    tapTimer = setTimeout(() => { if (stage.classList.contains('vp-show') && !anyPop()) { clearTimeout(hideT); stage.classList.remove('vp-show'); } else showUI(); }, 320);
+    /* Fariss 2027-01-01 «بضغط وماف شئ بحصل»: a single tap on the video
+       must DO the obvious thing — play when paused, pause when playing —
+       not merely show/hide controls (which read as a dead press, and the
+       player also opened with controls hidden). Double-tap side/centre
+       still seeks/zooms: it cancels this timer before it fires. */
+    tapTimer = setTimeout(() => { togglePlay(); showUI(); }, 260);
   }
   gest.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
@@ -4187,7 +4193,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     else if (g.type === 'vol') { setVol(g.v0 - (dy / r.height) * 1.2); showHud(`🔊 ${Math.round(v.volume * 100)}%`, v.volume); }
     else if (g.type === 'bright') { setBright(g.b0 - (dy / r.height) * 1.5); showHud(`☀ ${Math.round(bright * 100)}%`, (bright - 0.3) / 1.3); }
   });
-  const endPtr = (e) => {
+  const endPtr = (e, cancelled = false) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
     if (!g) return;
@@ -4203,12 +4209,12 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     clearTimeout(holdT);
     if (g.type === 'hold') { v.playbackRate = g.rate0; hideHud(0); }
     else if (g.type === 'seek' && g.seekT != null) { v.currentTime = g.seekT; paintSeek(); hideHud(500); }
-    else if (g.type === 'pending') handleTap(e);
+    else if (g.type === 'pending' && !cancelled) handleTap(e);
     else hideHud(500);
     g = null;
   };
-  gest.addEventListener('pointerup', endPtr);
-  gest.addEventListener('pointercancel', endPtr);
+  gest.addEventListener('pointerup', (e) => endPtr(e, false));
+  gest.addEventListener('pointercancel', (e) => endPtr(e, true));
 
   const onKey = (e) => {
     if (destroyed || !stage.isConnected) return;
@@ -4217,6 +4223,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!window.APEX_KB || !window.APEX_KB.isActive(stage)) return;
     const k = e.key;
+    if (k === 'Escape') { e.preventDefault(); pops.forEach((q) => q.classList.remove('on')); if (vpBar.moreMenu) vpBar.moreMenu.hidden = true; showUI(); return; }
     if (k === '?') { e.preventDefault(); togglePop(keysPop); return; }
     if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); togglePlay(); }
     else if (k === 'ArrowRight') { e.preventDefault(); jump(e.shiftKey ? 10 : 5); }
