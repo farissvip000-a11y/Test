@@ -4290,7 +4290,7 @@ const nextClozeNo = (s) => { let m = 0; for (const x of String(s).matchAll(CLOZE
 // v5.156: every created card/question keeps hlId/hlGroup/sourceKind next to
 // docId/page, so FSRS review can link back to the exact highlight (and say
 // honestly when that highlight was later deleted).
-async function convertHighlight(kind, hl, doc, onDone = () => {}) { try { window.__apexConvertHighlight = convertHighlight; } catch (e) {}
+async function convertHighlight(kind, hl, doc, onDone = () => {}) {
   const decks = (await db.getAll('decks')).sort((a, b) => a.name.localeCompare(b.name));
   const defDeck = decks.find((d) => d.name === doc?.name && !d.parentId) || decks[0] || null;
   const srcLine = `${t('hl_source')}: ${doc?.name || ''} — ${t('pdf_page')} ${hl.page}`;
@@ -4384,8 +4384,8 @@ async function convertHighlight(kind, hl, doc, onDone = () => {}) { try { window
   }
 }
 
+try { window.__apexConvertHighlight = convertHighlight; } catch (e) {} // idea 61 one-tap
 };
-
 __d['js/features/library/pdf-viewer.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'mountPdfViewer',{enumerable:true,get:()=>mountPdfViewer});
 Object.defineProperty(exports,'makeInk',{enumerable:true,get:()=>makeInk});
