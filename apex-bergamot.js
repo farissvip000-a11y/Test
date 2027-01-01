@@ -35,35 +35,123 @@
     });
   }
 
-  /* One press only: sequential download, live byte progress, resume by
-     skipping files already complete in cache (a Zain cut never restarts
-     from zero), sha256 verified for the three model files. */
+  /* One press only, truly resumable (Fariss 2027-01-01: download
+     stopped at 13% — exactly where the engine files end and the
+     Hugging Face model files begin). Root causes fixed: (1) HF now
+     redirects model files to us.aws.cdn.hf.co, which the CSP did not
+     allow, so the first model fetch died at 13%; (2) resume only
+     skipped WHOLE files, so a cut inside the 31.6MB model restarted
+     it from zero; (3) no stall watchdog or retry, so a hung Zain
+     connection froze the bar forever. Now: 512KB parts, each part
+     saved to Cache Storage the moment it lands, Range requests for
+     missing parts only, 45s no-bytes watchdog, automatic retries
+     with backoff, and progress that starts from what is already
+     saved on the device. */
+  var PART = 524288, STALL_MS = 45000, MAX_TRIES = 10;
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function partKey(f, i) { return f.key + '.part.' + i; }
+  function partCount(f) { return Math.ceil(f.size / PART); }
+  function partSize(f, i) { return Math.min(PART, f.size - i * PART); }
+
+  async function fetchPart(f, i, onBytes) {
+    var start = i * PART, end = start + partSize(f, i) - 1;
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = null;
+    function arm() {
+      if (!ctl) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () { ctl.abort(); }, STALL_MS);
+    }
+    try {
+      arm();
+      var res = await fetch(f.url, {
+        credentials: 'omit', cache: 'no-store',
+        headers: { Range: 'bytes=' + start + '-' + end },
+        signal: ctl ? ctl.signal : undefined
+      });
+      if (!res.ok && res.status !== 206) throw new Error('HTTP ' + res.status);
+      if (!res.body) throw new Error('لا يوجد جسم رد');
+      var reader = res.body.getReader(), chunks = [], got = 0, skip = res.status === 200 ? start : 0;
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        arm();
+        var v = r.value;
+        if (skip > 0) {
+          if (v.byteLength <= skip) { skip -= v.byteLength; continue; }
+          v = v.subarray(skip); skip = 0;
+        }
+        if (got + v.byteLength > partSize(f, i)) v = v.subarray(0, partSize(f, i) - got);
+        if (v.byteLength) { chunks.push(v); got += v.byteLength; onBytes(got); }
+        if (got >= partSize(f, i)) { try { reader.cancel(); } catch (e) {} break; }
+      }
+      if (got !== partSize(f, i)) throw new Error('جزء ناقص ' + got + '/' + partSize(f, i));
+      return new Blob(chunks);
+    } finally { clearTimeout(timer); }
+  }
+
   function download(onProgress) {
     if (downloading) return downloading;
     downloading = (async function () {
       var cache = await caches.open(CACHE);
-      var doneBytes = 0;
+      /* First pass: count everything already saved (whole files and
+         parts) so the bar resumes from the real position, not 0. */
+      var state = [], saved = 0;
       for (var i = 0; i < FILES.length; i++) {
-        var f = FILES[i];
+        var f = FILES[i], st = { file: f, whole: false, parts: {} };
         var hit = await cache.match(f.key);
-        if (hit) {
-          var hb = await hit.clone().arrayBuffer();
-          if (hb.byteLength === f.size) { doneBytes += f.size; onProgress(doneBytes, TOTAL, f.key); continue; }
+        if (hit && (await hit.clone().arrayBuffer()).byteLength === f.size) {
+          st.whole = true; saved += f.size;
+        } else {
+          if (hit) await cache.delete(f.key);
+          for (var j = 0; j < partCount(f); j++) {
+            var ph = await cache.match(partKey(f, j));
+            if (ph && (await ph.clone().arrayBuffer()).byteLength === partSize(f, j)) {
+              st.parts[j] = true; saved += partSize(f, j);
+            } else if (ph) await cache.delete(partKey(f, j));
+          }
         }
-        var res = await fetch(f.url, { credentials: 'omit' });
-        if (!res.ok || !res.body) throw new Error('تعذر تحميل ' + f.key + ' (' + res.status + ')');
-        var reader = res.body.getReader(), chunks = [], got = 0;
-        for (;;) {
-          var r = await reader.read();
-          if (r.done) break;
-          chunks.push(r.value); got += r.value.byteLength;
-          onProgress(doneBytes + got, TOTAL, f.key);
+        state.push(st);
+      }
+      onProgress(saved, TOTAL, '', saved > 0 ? 'استئناف من المحفوظ على جهازك…' : '');
+      for (var a = 0; a < state.length; a++) {
+        var st2 = state[a], f2 = st2.file;
+        if (st2.whole) continue;
+        for (var b = 0; b < partCount(f2); b++) {
+          if (st2.parts[b]) continue;
+          var base = saved, blob = null, lastErr = null;
+          for (var t = 1; t <= MAX_TRIES && !blob; t++) {
+            try {
+              blob = await fetchPart(f2, b, function (got) {
+                onProgress(base + got, TOTAL, f2.key, '');
+              });
+            } catch (e) {
+              lastErr = e;
+              onProgress(base, TOTAL, f2.key,
+                'انقطع الاتصال — إعادة محاولة تلقائية ' + t + '/' + MAX_TRIES + '، المحفوظ ما بيضيع…');
+              if (t < MAX_TRIES) await sleep(Math.min(30000, 2000 * t));
+            }
+          }
+          if (!blob) throw new Error('تعذر تحميل جزء من ' + f2.key + ' بعد ' + MAX_TRIES +
+            ' محاولات (' + (lastErr && lastErr.message || lastErr) + ') — اضغط الزر ويكمل من نفس النقطة');
+          await cache.put(partKey(f2, b), new Response(blob));
+          saved += partSize(f2, b);
+          onProgress(saved, TOTAL, f2.key, '');
         }
-        var buf = await new Blob(chunks).arrayBuffer();
-        if (buf.byteLength !== f.size) throw new Error('حجم ' + f.key + ' غير مكتمل — أعد المحاولة، المكتمل محفوظ');
-        if (f.sha && (await sha256(buf)) !== f.sha) throw new Error('فحص سلامة ' + f.key + ' فشل — لم يُحفظ');
-        await cache.put(f.key, new Response(buf, { headers: { 'Content-Type': f.type || 'application/octet-stream' } }));
-        doneBytes += f.size; onProgress(doneBytes, TOTAL, f.key);
+        var parts = [];
+        for (var c = 0; c < partCount(f2); c++) {
+          var pr = await cache.match(partKey(f2, c));
+          if (!pr) throw new Error('جزء مفقود من ' + f2.key + ' — اضغط الزر ويكمل');
+          parts.push(await pr.blob());
+        }
+        var buf = await new Blob(parts).arrayBuffer();
+        if (buf.byteLength !== f2.size) throw new Error('حجم ' + f2.key + ' غير مكتمل — أعد المحاولة، المحفوظ باقي');
+        if (f2.sha && (await sha256(buf)) !== f2.sha) {
+          for (var d = 0; d < partCount(f2); d++) await cache.delete(partKey(f2, d));
+          throw new Error('فحص سلامة ' + f2.key + ' فشل — حُذفت أجزاؤه فقط، اضغط الزر لإعادة تحميله');
+        }
+        await cache.put(f2.key, new Response(buf, { headers: { 'Content-Type': f2.type || 'application/octet-stream' } }));
+        for (var e2 = 0; e2 < partCount(f2); e2++) await cache.delete(partKey(f2, e2));
       }
       try { localStorage.setItem(DONE_KEY, '1'); } catch (e) {}
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
@@ -168,10 +256,10 @@
       if (isDone()) { run(); return; }
       bar.hidden = false; pct.hidden = false;
       pct.textContent = 'جاري التنزيل… 0%';
-      download(function (done, total) {
+      download(function (done, total, key, note) {
         var p = Math.min(100, Math.round(done / total * 100));
         fill.style.width = p + '%';
-        pct.textContent = 'جاري التنزيل… ' + p + '% (' + mb(done) + ' / ' + mb(total) + 'MB)';
+        pct.textContent = (note ? note + ' ' : 'جاري التنزيل… ') + p + '% (' + mb(done) + ' / ' + mb(total) + 'MB)';
       }).then(function () {
         fill.style.width = '100%';
         pct.textContent = 'اكتمل التحميل ✅ النموذج محفوظ على جهازك ويشتغل أوفلاين بعد كده بدون تحميل تاني.';
