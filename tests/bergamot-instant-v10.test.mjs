@@ -16,7 +16,9 @@ ok(lens.includes('function modelReady') && lens.includes('ApexBergamot.isDone()'
    'model readiness gate');
 ok(lens.includes('function renderModel') && lens.includes('ApexBergamot.translate(term)'),
    'model card translates on open, no press');
-ok(lens.includes('بدون قاموس محلي'), 'card states model, not dictionary');
+ok(lens.includes('ترجمة فورية من القاموس المحلي') &&
+   lens.includes('حيستبدلها بنتيجته'),
+   'instant local result first, Mozilla replaces it (لحظية order)');
 ok(lens.includes('ترجمة القاموس المحلي احتياطياً'),
    'dictionary only as labeled fallback on model failure');
 // Mount auto-runs when downloaded; download completion reopens model-first.
@@ -24,8 +26,9 @@ ok(bg.includes('if (isDone()) { run(); }'), 'mount auto-runs when model download
 ok(bg.includes('onDownloaded') && lens.includes('function () { openLens(term); }'),
    'download completion immediately retranslates with model');
 // Warmup so first tap is instant; only when already downloaded.
-ok(bg.includes('function warmup') && bg.includes('requestIdleCallback'),
-   'idle warmup after download');
+ok(bg.includes('function warmup') &&
+   bg.includes('setTimeout(function () { warmup(); }, 250)'),
+   'warmup right after first paint when downloaded');
 ok(!/warmup[\s\S]{0,200}download\(/.test(bg.split('function warmup')[1] || ''),
    'warmup never downloads');
 ok(bg.includes('warmup: warmup'), 'warmup exported');

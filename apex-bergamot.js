@@ -41,21 +41,67 @@
      is cleared and the one-press button returns to complete only
      the missing bytes (saved parts/files are never re-downloaded). */
   var verified = null; /* null=unknown, true=all files present, false=missing */
-  var missingBytes = 0;
+  var missingBytes = 0, verifyP = null, warmDone = false, warmP = null;
+  /* Fariss 2027-01-01 «عايزها لحظية»: a model translation he already
+     got must never be computed twice. Successful results are cached
+     in memory + localStorage (capped, oldest dropped) and returned
+     synchronously on repeat; the lens also shows an instant local
+     result while the model works, so no tap ever waits on the model. */
+  var TCACHE_KEY = 'apex_bergamot_tcache_v1', TCACHE_MAX = 300, tcache = null;
+  function tkey(text) { return String(text || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function tcacheLoad() {
+    if (tcache) return tcache;
+    try { tcache = JSON.parse(localStorage.getItem(TCACHE_KEY) || '{}') || {}; }
+    catch (e) { tcache = {}; }
+    return tcache;
+  }
+  function cached(text) {
+    var v = tcacheLoad()[tkey(text)];
+    return typeof v === 'string' && v ? v : null;
+  }
+  function tcachePut(text, ar) {
+    if (!ar) return;
+    var c = tcacheLoad(), k = tkey(text);
+    if (c[k] === ar) return;
+    delete c[k]; c[k] = ar;
+    var keys = Object.keys(c);
+    while (keys.length > TCACHE_MAX) delete c[keys.shift()];
+    try { localStorage.setItem(TCACHE_KEY, JSON.stringify(c)); } catch (e) {}
+  }
+  function isWarm() { return warmDone; }
   function flagDone() { try { return localStorage.getItem(DONE_KEY) === '1'; } catch (e) { return false; } }
   function isDone() { return flagDone() && verified !== false; }
+  /* Fariss 2027-01-01 video: one word, «جاري الترجمة» for over a
+     minute. Root causes: (1) verifyPresent copied ALL ~40.9MB through
+     arrayBuffer() on EVERY mount and EVERY translate; (2) warmup only
+     constructed the translator object — Bergamot loads/compiles the
+     model lazily on the first real translate, so the first tap paid
+     the whole WASM+model load; (3) no timeout, so a slow/hung worker
+     spun forever with no dictionary fallback. Fixes below: memoized
+     size-only verification, a real dummy-translate warmup at boot,
+     and a hard translate timeout that falls back honestly while the
+     model keeps warming in the background. */
   async function verifyPresent() {
-    try {
-      var cache = await caches.open(CACHE), missing = 0;
-      for (var i = 0; i < FILES.length; i++) {
-        var f = FILES[i], hit = await cache.match(f.key);
-        if (!hit || (await hit.clone().arrayBuffer()).byteLength !== f.size) missing += f.size;
-      }
-      missingBytes = missing;
-      verified = missing === 0;
-      if (!verified && flagDone()) { try { localStorage.removeItem(DONE_KEY); } catch (e) {} }
-      return verified;
-    } catch (e) { return verified === true; }
+    if (verified === true) return true;
+    if (verifyP) return verifyP;
+    verifyP = (async function () {
+      try {
+        var cache = await caches.open(CACHE);
+        var sizes = await Promise.all(FILES.map(async function (f) {
+          var hit = await cache.match(f.key);
+          return hit ? (await hit.blob()).size : -1;
+        }));
+        var missing = 0;
+        for (var i = 0; i < FILES.length; i++)
+          if (sizes[i] !== FILES[i].size) missing += FILES[i].size;
+        missingBytes = missing;
+        verified = missing === 0;
+        if (!verified && flagDone()) { try { localStorage.removeItem(DONE_KEY); } catch (e) {} }
+        return verified;
+      } catch (e) { return verified === true; }
+      finally { verifyP = null; }
+    })();
+    return verifyP;
   }
 
   function sha256(buf) {
@@ -211,16 +257,16 @@
   function getTranslator() {
     if (translatorP) return translatorP;
     translatorP = (async function () {
-      var wasmBuf = await cachedBuf('bergamot.wasm');
-      var wasmUrl = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }));
-      var engineJs = await cachedText('bergamot-worker.js');
-      var engineUrl = blobUrl(engineJs, 'text/javascript');
-      var workerJs = await cachedText('translator-worker.js');
+      var got = await Promise.all([cachedBuf('bergamot.wasm'), cachedText('bergamot-worker.js'),
+                                   cachedText('translator-worker.js'), cachedText('translator.js')]);
+      var wasmUrl = URL.createObjectURL(new Blob([got[0]], { type: 'application/wasm' }));
+      var engineUrl = blobUrl(got[1], 'text/javascript');
+      var workerJs = got[2];
       workerJs = workerJs
         .replace("new URL('./bergamot-translator-worker.wasm', self.location)", JSON.stringify(wasmUrl))
         .replace("importScripts('bergamot-translator-worker.js')", 'importScripts(' + JSON.stringify(engineUrl) + ')');
       var workerUrl = blobUrl(workerJs, 'text/javascript');
-      var mainJs = await cachedText('translator.js');
+      var mainJs = got[3];
       mainJs = mainJs.replace("new URL('./worker/translator-worker.js', import.meta.url)", JSON.stringify(workerUrl));
       var mod = await import(blobUrl(mainJs, 'text/javascript'));
       var Backing = mod.TranslatorBacking;
@@ -238,13 +284,28 @@
     return translatorP;
   }
 
-  function translate(text) {
+  function rawTranslate(text) {
+    var hit = cached(text);
+    if (hit) { warmDone = true; return Promise.resolve(hit); }
     return verifyPresent().then(function (ok) {
       if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
       return getTranslator();
     }).then(function (t) {
       return t.translate({ from: 'en', to: 'ar', text: String(text || ''), html: false });
-    }).then(function (r) { return r.target.text; });
+    }).then(function (r) {
+      warmDone = true; tcachePut(text, r.target.text); return r.target.text;
+    });
+  }
+  /* Never spin forever: warm model gets 12s, cold first load 30s,
+     then reject so the lens shows the labeled dictionary fallback.
+     The underlying load keeps running and marks warmDone, so the
+     next tap is instant instead of paying the load again. */
+  function translate(text) {
+    var work = rawTranslate(text);
+    var limit = warmDone ? 12000 : 30000;
+    return Promise.race([work, sleep(limit).then(function () {
+      throw new Error('نموذج Mozilla أخذ وقتاً طويلاً في التجهيز على الجهاز');
+    })]);
   }
 
   /* Warm the translator in the background once the model is on the
@@ -252,20 +313,27 @@
      the WASM/model load then. Idle-scheduled, never blocks boot, and
      only when already downloaded — nothing is fetched here. */
   function warmup() {
-    if (!flagDone()) return Promise.resolve(false);
-    return verifyPresent().then(function (ok) {
-      if (!ok) return false;
-      return getTranslator().then(function () { return true; });
-    }).catch(function () { return false; });
+    if (!flagDone() || warmDone) return Promise.resolve(warmDone);
+    if (warmP) return warmP;
+    /* A dummy translate is the only thing that forces Bergamot to
+       load + compile the model in its worker; constructing the
+       translator alone left the first real tap paying everything. */
+    warmP = rawTranslate('test').then(function () { return true; })
+      .catch(function () { return false; })
+      .then(function (ok) { warmP = null; return ok; });
+    return warmP;
   }
   if (flagDone()) {
+    /* «لحظية»: start loading/compiling the model in its worker right
+       after first paint (deferred script, 250ms), not after window
+       load + idle — by the time he opens a sheet and taps a word the
+       model is already warm. Nothing downloads; files are on device.
+       Returning to the app re-warms if the worker was killed. */
     verifyPresent();
-    var scheduleWarm = function () {
-      if (window.requestIdleCallback) window.requestIdleCallback(function () { warmup(); }, { timeout: 8000 });
-      else setTimeout(warmup, 3000);
-    };
-    if (document.readyState === 'complete') scheduleWarm();
-    else window.addEventListener('load', scheduleWarm);
+    setTimeout(function () { warmup(); }, 250);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && !warmDone) warmup();
+    });
   }
 
   /* UI block mounted inside the term-lens card. When the model is
@@ -339,7 +407,7 @@
       }).then(function () {
         fill.style.width = '100%';
         pct.textContent = 'اكتمل التحميل ✅ النموذج محفوظ على جهازك ويشتغل أوفلاين بعد كده بدون تحميل تاني.';
-        label();
+        label(); warmup();
         /* Immediately retranslate with the model: the lens reopens
            this card model-first, replacing the dictionary result. */
         if (onDownloaded) onDownloaded(); else run();
@@ -352,5 +420,5 @@
 
   window.ApexBergamot = { mount: mount, download: download, translate: translate,
                           isDone: isDone, warmup: warmup, verifyPresent: verifyPresent,
-                          totalBytes: TOTAL };
+                          cached: cached, isWarm: isWarm, totalBytes: TOTAL };
 })();
