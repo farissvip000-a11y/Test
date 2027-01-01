@@ -1293,9 +1293,9 @@ async function render(root) {
       num('l', t('remind_before_min'), 0, 1440, () => getPrefs().notif.leadMin, async (v) => { await setPref('notif', { ...getPrefs().notif, leadMin: v }); await syncTaskReminders(await db.getAll('tasks')); }), notifState,
       h('button', { class: 'btn ghost small', onclick: async () => { if (!(await hasPermission()) && !(await requestPermission())) return toast(t('notif_denied'), 'err'); showNow('APEX 27', t('notif_test_body'), 'test'); }, html: icon('bell') + `<span>${t('send_test')}</span>` }), !isNative() ? h('p', { class: 'small muted mt-s' }, t('notif_web_note')) : null),
     sec('planner', t('week_starts'), seg([[6, t('day_sat')], [0, t('day_sun')], [1, t('day_mon')]], p.weekStart, (v) => setPref('weekStart', v).then(() => go('settings')))));
-  { const mvHost = h('div', { id: 'apex-motivator-settings' }); // v5.414 motivator + controllable reminders + export/import
-    body.append(sec('bell', getLang() === 'ar' ? 'المحفز والتذكيرات' : 'Motivator & reminders', mvHost));
-    try { window.ApexMotivator && window.ApexMotivator.mountSettings(mvHost); } catch (e) { console.warn('motivator settings', e); } }
+  { const mvHost = h('div', { id: 'apex-reminders-settings' }); // controllable reminders + knowledge export/import
+    body.append(sec('bell', getLang() === 'ar' ? 'تذكيرات الدراسة' : 'Study reminders', mvHost));
+    try { window.ApexMotivator && window.ApexMotivator.mountSettings(mvHost); } catch (e) { console.warn('reminders settings', e); } }
 
   // v5.153 AI settings: one model registry, local-only key, «اختبر الذكاء»,
   // and explicit per-destination consent for free third-party providers.
