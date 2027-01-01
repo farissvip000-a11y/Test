@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "95ef3be9f201559b207a3eabfc5f58daaf2d3d6d",
+ "zolai_report_path": "outbox/report-10-boot-stuck-20270101-13-2027-01-01.md",
+ "report_committed_at": "2027-01-01T08:44:39Z",
+ "report_content_sha": "43b81e6550ef47ec986d09178865f784e752823ba8a448a70b6829026d31b193",
+ "report_blob_sha": "da41bd34cd1e656976af81bd01d737995f04f6dd",
+ "gate_checked_at": "2027-01-01T10:44:39.866581+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
