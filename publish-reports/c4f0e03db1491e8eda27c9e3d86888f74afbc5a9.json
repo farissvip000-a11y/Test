@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "c4f0e03db1491e8eda27c9e3d86888f74afbc5a9",
+ "zolai_report_path": "outbox/report-10-tap-word-sentence-lens-20270101-3-2027-01-01.md",
+ "report_committed_at": "2027-01-01T06:16:49Z",
+ "report_content_sha": "091102bc62c58a07bafc2ff642979ee550e71160d36ae1c5bf21e5c5731666f2",
+ "report_blob_sha": "d8c325f3a3a2a6655e913e9acc5562f066cfcda9",
+ "gate_checked_at": "2027-01-01T08:16:52.238706+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.3",
+ "base_commit": "7da7bf6a2863529a0c87d3eee962a72133e357a1",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.2"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.2"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-tap-word-sentence-lens-20270101-3-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
