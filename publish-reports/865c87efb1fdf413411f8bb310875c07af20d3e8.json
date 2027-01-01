@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "865c87efb1fdf413411f8bb310875c07af20d3e8",
+ "zolai_report_path": "outbox/report-10-apexx-to-test-20270101-28-2027-01-01.md",
+ "report_committed_at": "2027-01-01T18:30:39Z",
+ "report_content_sha": "66dba271f521d7417f7183928ef0acbd43bdf4ca6a813cf7ce0541fdba870bbd",
+ "report_blob_sha": "c94af67a2f330730e112915946572e1b94d97562",
+ "gate_checked_at": "2027-01-01T20:30:43.046790+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.28",
+ "base_commit": "b56bdc6856e3c076ee3397035a786f7fa8b5c9a4",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.26"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.26"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-apexx-to-test-20270101-28-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
