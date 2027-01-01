@@ -4648,6 +4648,40 @@ async function ocrDocument(d, currentPage = 1) {
   }
   openOcrDialog({ docName: d.name, pageCount, currentPage: Math.min(Math.max(1, currentPage || 1), pageCount), getCanvas, getNativeText, meta: { ...d, onSaved: () => db.remove('search_index', d.id).catch(() => {}) } });
 }
+
+// ---- OCR background progress (Fariss 2027-01-01): press OCR, keep
+// reading; an in-flow bar (never floating, only Zolai floats) shows
+// live progress with cancel, and every finished page auto-saves its
+// word layer over the original text. ----
+let ocrBg = null; let ocrBgHideT = 0;
+function ocrBgBar() {
+  if (ocrBg && ocrBg.bar.isConnected) return ocrBg;
+  if (!document.getElementById('ocr-bg-css')) document.head.append(h('style', { id: 'ocr-bg-css' },
+    '#apex-ocr-bg{position:sticky;top:0;z-index:60;display:none;align-items:center;gap:8px;padding:6px 10px;margin:0 0 8px;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#d1d5db);border-radius:12px;box-shadow:0 4px 18px rgba(23,37,84,.12);min-height:48px}' +
+    '#apex-ocr-bg progress{flex:1;min-width:60px;height:10px}' +
+    '#apex-ocr-bg button{min-height:44px}'));
+  const label = h('button', { class: 'btn small', type: 'button', 'aria-label': 'تقدم OCR' }, 'OCR');
+  const prog = h('progress', { max: 100, value: 0 });
+  const cancel = h('button', { class: 'btn ghost small', type: 'button' }, 'إلغاء');
+  const bar = h('div', { id: 'apex-ocr-bg', role: 'status', 'aria-live': 'polite' }, label, prog, cancel);
+  const main = document.getElementById('main');
+  if (main) main.insertBefore(bar, main.firstChild); else document.body.append(bar);
+  ocrBg = { bar, label, prog, cancel, detail: '' };
+  label.addEventListener('click', () => toast(ocrBg.detail || label.textContent, 'ok'));
+  return ocrBg;
+}
+function ocrBgUpdate(pct, text, detail, onCancel) {
+  const b = ocrBgBar(); clearTimeout(ocrBgHideT);
+  b.bar.style.display = 'flex'; b.prog.value = Math.max(0, Math.min(100, pct || 0));
+  b.label.textContent = text; b.detail = detail || text;
+  b.cancel.style.display = onCancel ? '' : 'none';
+  b.cancel.onclick = onCancel || null;
+}
+function ocrBgDone(text) {
+  const b = ocrBgBar(); b.bar.style.display = 'flex'; b.prog.value = 100;
+  b.label.textContent = text; b.detail = text; b.cancel.style.display = 'none'; b.cancel.onclick = null;
+  clearTimeout(ocrBgHideT); ocrBgHideT = setTimeout(() => { b.bar.style.display = 'none'; }, 7000);
+}
 function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas, getNativeText = null, meta = {} }) {
   const pack = () => window.ApexOcrOffline || null;
   const langSel = h('select', { class: 'input' }, ...[['ara+eng', 'عربي + إنجليزي'], ['eng', 'English'], ['ara', 'العربي']].map(([v, l]) => h('option', { value: v }, l)));
@@ -4672,13 +4706,14 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
   const spellHost = h('div', null);
   let busy = false; let results = []; let cancelled = false; let liveWorkers = []; let dlToken = null;
   const packBtn = h('button', { class: 'btn primary small', type: 'button', style: { display: 'none' } }, 'تحميل حزمة OCR');
-  const cancelBtn = h('button', { class: 'btn ghost small', type: 'button', style: { display: 'none' }, onclick: async () => {
+  const doCancel = async () => {
     cancelled = true; status.textContent = 'جاري الإلغاء… المحفوظ ما بيضيع';
     if (dlToken) { dlToken.cancelled = true; if (dlToken.abort) dlToken.abort(); }
     const ws = liveWorkers; liveWorkers = [];
     for (const w of ws) await w.terminate().catch(() => {});
     if (pack()) await pack().dropWorker().catch(() => {});
-  } }, 'إلغاء OCR');
+  };
+  const cancelBtn = h('button', { class: 'btn ghost small', type: 'button', style: { display: 'none' }, onclick: doCancel }, 'إلغاء OCR');
   const refreshPack = async () => {
     const P = pack();
     if (!P) { status.textContent = 'حزمة OCR لم تُحمّل في التطبيق — حدّث APEX وأعد المحاولة'; packBtn.style.display = 'none'; return false; }
@@ -4744,7 +4779,7 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
     return false;
   };
   const run = async () => {
-    if (busy) return false;
+    if (busy || window.__apexOcrBusy) { toast('OCR شغال في الخلفية — شوف شريط التقدم فوق', 'ok'); return false; }
     const P = pack();
     if (!P) { status.textContent = 'حزمة OCR غير متاحة — حدّث APEX'; return false; }
     if (!(await P.verifyPresent(false))) {
@@ -4761,6 +4796,12 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
       const b = Math.max(a, Math.min(pageCount, Number(toIn.value) || a));
       pagesAll = Array.from({ length: b - a + 1 }, (_, i) => a + i);
     } else pagesAll = [currentPage];
+    // Background mode: dialog closes, reading continues, progress bar
+    // stays in-flow, pages auto-save over the original text as they finish.
+    window.__apexOcrBusy = true;
+    if (dlg) dlg.close();
+    ocrBgUpdate(0, `OCR 0% — 0/${pagesAll.length} صفحة`, `OCR شغال في الخلفية على «${docName}» — واصل قراءة، وكل صفحة تخلص تتحفظ فوق النص الأصلي تلقائياً`, doCancel);
+    toast('OCR شغال في الخلفية — واصل قراءة', 'ok');
     // Speed: warm shared worker + a second worker in parallel for
     // multi-page files on multi-core devices (measured ~25% faster
     // even on 1.5 shared CPUs; more on a real phone). Single page
@@ -4775,6 +4816,7 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
       for (const v of fracs.values()) f += v;
       bar.value = Math.round(Math.max(0, Math.min(1, f / pagesAll.length)) * 100);
       if (label) status.textContent = label + (pagesAll.length > 1 ? ` — ${doneCount}/${pagesAll.length} صفحة` : '') + ` (${bar.value}%)`;
+      ocrBgUpdate(bar.value, `OCR ${bar.value}% — ${doneCount}/${pagesAll.length} صفحة`, `OCR على «${docName}»: ${label || 'شغال'} — ${doneCount} من ${pagesAll.length} صفحة، والمحفوظ فوق النص الأصلي ما بيضيع`, doCancel);
     };
     const raceCancel = (promise, ms, kind) => Promise.race([
       promise,
@@ -4853,6 +4895,8 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
           // can never lose finished pages of a big file.
           if (meta.id) {
             await db.kvSet(OCR_STORE, ocrKey(meta.id, n), { words, text: txt, conf: confidence ?? null, at: Date.now() }).catch(() => {});
+            // Auto-saved over the original: refresh the open page layer live.
+            try { dispatchEvent(new CustomEvent('apex-ocr-saved', { detail: { docId: meta.id, page: n, words } })); } catch (e) { /* overlay refresh is best-effort */ }
             if (meta.onSaved) await Promise.resolve(meta.onSaved([n])).catch(() => {});
           }
         }
@@ -4868,9 +4912,11 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
           + (skipped ? `، ${skipped} صفحة محفوظة سابقاً (استئناف)` : '')
           + (laneCount > 1 ? ' — قُرئت صفحتان بالتوازي' : '')
           + (lowAll.length ? ` — ⚠️ ${lowAll.length} كلمة ضعيفة الثقة راجعها: ${[...new Set(lowAll)].slice(0, 12).join('، ')}` : '')
-          + ' — كل صفحة حُفظت فور انتهائها، عدّل النص ثم «حفظ في الملف»'
+          + ' — حُفظ تلقائياً فوق النص الأصلي'
         : (P3 ? P3.ocrErrorAr('empty') : t('ocr_empty'));
       if (P3 && out.value.trim()) P3.mountSpell(spellHost, out);
+      ocrBgDone(`✅ OCR اكتمل ${doneCount}/${pagesAll.length} — حُفظ فوق النص الأصلي`);
+      toast('اكتمل OCR وحُفظ فوق النص الأصلي تلقائياً', 'ok');
     } catch (e) {
       const kind = cancelled ? 'cancelled' : (e && e.ocrKind) || 'unknown';
       status.textContent = (kind === 'cancelled'
@@ -4878,13 +4924,14 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
         : kind === 'pack' ? e.message
         : P3 ? P3.ocrErrorAr(kind) : `${t('ocr_err')} ${e?.message || e}`);
       bar.style.display = 'none';
+      ocrBgDone(kind === 'cancelled' ? 'أُلغي OCR — الصفحات المنتهية محفوظة فوق النص' : 'وقف OCR — المنتهي محفوظ، شغّله تاني ويستأنف');
       if (kind === 'cancelled') await P.dropWorker().catch(() => {});
       refreshPack();
     } finally {
       // Shared worker stays warm for the next tap; extra lane ends.
       for (const w of extraWorkers) await w.terminate().catch(() => {});
       liveWorkers = [];
-      busy = false; cancelBtn.style.display = 'none';
+      busy = false; window.__apexOcrBusy = false; cancelBtn.style.display = 'none';
     }
     return false;
   };
@@ -4905,7 +4952,7 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
     } catch (e) { status.textContent = e?.message || 'error'; }
     return false;
   };
-  modal({
+  const dlg = modal({
     title: t('ocr_btn'), wide: true,
     body: h('div', null, status, packBtn, bar, cancelBtn,
       h('div', { class: 'field' }, h('label', null, t('ocr_lang')), langSel),
@@ -5462,6 +5509,19 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) { const n = Number(en.target.dataset.n); if (en.isIntersecting) { visible.add(n); if (!busyZoom) renderPage(n); } else { visible.delete(n); release(en.target); } }
   }, { root: scroller, rootMargin: ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) ? '50% 0px' : '120% 0px' });
+  // Live OCR overlay: a page finished in the background appears over
+  // the original text immediately, without re-rendering the page.
+  const onOcrSaved = (e) => {
+    const d = e.detail || {}; if (destroyed || !doc?.id || d.docId !== doc.id || !d.words?.length) return;
+    const el = pageEls[d.page - 1]; const tdiv = el && el.querySelector(':scope > .textLayer'); if (!tdiv) return;
+    const W = parseFloat(tdiv.style.width) || tdiv.clientWidth, H = parseFloat(tdiv.style.height) || tdiv.clientHeight;
+    if (!W || !H) return;
+    let layer = tdiv.querySelector(':scope > .ocr-layer');
+    if (!layer) { layer = h('div', { class: 'ocr-layer' }); tdiv.append(layer); }
+    layoutOcr(layer, d.words, W, H);
+    textCache.delete(d.page);
+  };
+  addEventListener('apex-ocr-saved', onOcrSaved);
   const ensureObserve = () => { if (!observed && scroller.clientWidth > 0) { observed = true; pageEls.forEach((el) => io.observe(el)); } };
   function refreshVisible() { const mid = scroller.scrollTop + scroller.clientHeight / 2; [...visible].sort((a, b) => Math.abs(pageEls[a - 1].offsetTop - mid) - Math.abs(pageEls[b - 1].offsetTop - mid)).forEach((n) => renderPage(n)); }
   function scheduleRefresh(delay = 170) { busyZoom = true; clearTimeout(refT); refT = setTimeout(() => { busyZoom = false; if (!destroyed) refreshVisible(); }, delay); }
@@ -5922,7 +5982,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     goTo: (n, smooth = true) => goTo(n, smooth), get page() { return cur; },
     destroy() {
       if (unsubNotes) unsubNotes();
-      destroyed = true; document.removeEventListener('keydown', onKbKey); ink.dispose(); rt.stop(); clearTimeout(refT); clearTimeout(pressT); cancelAnimationFrame(raf); cancelAnimationFrame(pinchRaf); cancelAnimationFrame(selRaf); pinch = null; if (window.APEX_CURSOR && window.APEX_CURSOR.docId === (doc && doc.id)) window.APEX_CURSOR = null; clearSel(); io.disconnect(); navObserver?.disconnect(); ro?.disconnect(); document.removeEventListener('fullscreenchange', onFs);
+      destroyed = true; document.removeEventListener('keydown', onKbKey); ink.dispose(); rt.stop(); clearTimeout(refT); clearTimeout(pressT); cancelAnimationFrame(raf); cancelAnimationFrame(pinchRaf); cancelAnimationFrame(selRaf); pinch = null; if (window.APEX_CURSOR && window.APEX_CURSOR.docId === (doc && doc.id)) window.APEX_CURSOR = null; clearSel(); io.disconnect(); navObserver?.disconnect(); ro?.disconnect(); document.removeEventListener('fullscreenchange', onFs); removeEventListener('apex-ocr-saved', onOcrSaved);
       pageEls.forEach(release); try { task.destroy(); } catch (e) { /* ignore */ } try { pdf.destroy(); } catch (e) { /* ignore */ } if (document.fullscreenElement) document.exitFullscreen?.();
     }
   };
