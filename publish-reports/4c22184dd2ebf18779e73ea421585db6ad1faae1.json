@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "4c22184dd2ebf18779e73ea421585db6ad1faae1",
+ "zolai_report_path": "outbox/report-10-video-tap-play-20270101-12-2027-01-01.md",
+ "report_committed_at": "2027-01-01T07:41:32Z",
+ "report_content_sha": "33d199c7745c7f9ee7c529f15f72ca9a34302c85ca0c71b15470d0eca9377f70",
+ "report_blob_sha": "50fc359ffe31de043216f681a1bda57ae2fc5bb7",
+ "gate_checked_at": "2027-01-01T09:41:36.083062+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.12",
+ "base_commit": "d88c1b4451a14165b94457fc5473ca199f767483",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.11"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.11"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-video-tap-play-20270101-12-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
