@@ -768,7 +768,10 @@
     return { items: items, hardest: hardest, weakTopics: weakTopics, nAttempts: perAttempt.length };
   }
 
-  /* ---------------- FSRS-lite spaced repetition ---------------- */
+  /* ---------------- FSRS-6 spaced repetition (idea 31) ----------------
+   * Real FSRS-6 (21 official default weights, open-spaced-repetition),
+   * replacing the former FSRS-lite heuristic. Same fsrsSchedule API and
+   * lossless migration: legacy fields preserved, fsrs.version=6 added. */
 
   var GRADE = { again: 1, hard: 2, good: 3, easy: 4 };
   function normGrade(g) {
@@ -825,6 +828,7 @@
       c.fsrs.lapses = countOf(existing.lapses != null ? existing.lapses : c.lapses);
       var lr1 = timeMs(existing.lastReview != null ? existing.lastReview : c.lastReview);
       c.fsrs.lastReview = isFinite(lr1) ? lr1 : null;
+      if (c.fsrs.version == null) c.fsrs.version = 6;
       return c;
     }
     var interval = Number(c.interval) || 0;
@@ -837,25 +841,30 @@
       state: c.state || (interval > 0 || countOf(c.reps) > 0 ? 'review' : 'new'),
       reps: countOf(c.reps), lapses: countOf(c.lapses),
       lastReview: isFinite(timeMs(c.lastReview)) ? timeMs(c.lastReview) : null,
-      migratedAt: now, migratedFrom: 'sm2'
+      migratedAt: now, migratedFrom: 'sm2', version: 6
     };
     return c;
   }
 
-  function retrievability(elapsedDays, stability) {
-    // v5.171: true/[5] coerced to 1/5 days-or-stability; only number/numeric-string count
+  var FSRS6_W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
+  function fsrs6Weights(opts) {
+    var w = opts && Array.isArray(opts.weights) && opts.weights.length === 21 ? opts.weights.map(Number) : FSRS6_W;
+    return w.every(function (x) { return isFinite(x); }) ? w : FSRS6_W;
+  }
+  function fsrs6Factor(w) { return Math.pow(0.9, -1 / w[20]) - 1; }
+  function retrievability(elapsedDays, stability, opts) {
     var num = function (v) { return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN; };
     var s = num(stability), e = num(elapsedDays);
     if (!isFinite(s) || s <= 0) return 0;
-    if (!isFinite(e) || e < 0) e = 0; // NaN elapsed must never poison R
-    return Math.pow(1 + e / (9 * s), -1);
+    if (!isFinite(e) || e < 0) e = 0;
+    var w = fsrs6Weights(opts);
+    return Math.pow(1 + fsrs6Factor(w) * e / s, -w[20]); // R(S,S)=0.9 exactly
   }
-  // Interval (days) targeting desired retention r: I = 9*S*(1/r - 1).
-  // Default r=0.90 gives I=S (unchanged legacy behaviour).
+  // FSRS-6 interval: I = S/factor * (r^(-1/w20) - 1); r=0.9 gives I=S.
   function normRetention(r) { // v5.171: true became retention 0.97, [0.9] became 0.9
     r = typeof r === 'number' || (typeof r === 'string' && r.trim() !== '') ? Number(r) : NaN;
     return isFinite(r) && r > 0 ? clamp(r, 0.80, 0.97) : 0.90; }
-  function intervalFor(stability, retention) { var r = normRetention(retention); return clamp(9 * stability * (1 / r - 1), 0.04, 36500); }
+  function intervalFor(stability, retention, opts) { var r = normRetention(retention); var w = fsrs6Weights(opts); return clamp(stability / fsrs6Factor(w) * (Math.pow(r, -1 / w[20]) - 1), 0.04, 36500); }
   function isLeech(card) { // v5.171: lapses '9'/true coerced; count only real numbers
     if (!card || typeof card !== 'object') return false;
     var n = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
@@ -1130,15 +1139,18 @@
     return { text: segments.map(function (s) { return s.text; }).join(''), segments: segments, found: true };
   }
 
-  /* fsrsSchedule(card, grade, now) -> new card (input not mutated).
-   * grade: 1 Again | 2 Hard | 3 Good | 4 Easy (or the string names).
-   * Absolute-millisecond arithmetic only: results are timezone-stable.
-   * Monotonic: for the same card, due(Again) < due(Hard) < due(Good) < due(Easy). */
+  /* fsrsSchedule(card, grade, now, opts) -> new card (input not mutated).
+   * FSRS-6: initial S/D, difficulty update with mean reversion to D0(Easy),
+   * recall stability, post-lapse stability, same-day short-term stability.
+   * grade 1 Again | 2 Hard | 3 Good | 4 Easy. Learning/relearning Again
+   * keeps a 10-minute step (app state machine); memory state is FSRS-6. */
+  function fsrs6InitD(w, g) { return clamp(w[4] - Math.exp(w[5] * (g - 1)) + 1, 1, 10); }
   function fsrsSchedule(card, grade, now, opts) {
     var retention = normRetention(opts && opts.desiredRetention);
+    var w = fsrs6Weights(opts);
     var g = normGrade(grade);
     if (!g) throw new Error('fsrsSchedule: grade must be 1..4 (Again/Hard/Good/Easy)');
-    now = isFinite(timeMs(now)) ? timeMs(now) : Date.now(); // v5.170: ISO now -> NaN due
+    now = isFinite(timeMs(now)) ? timeMs(now) : Date.now();
     var c = migrateCardToFsrs(card || {}, now);
     var f = c.fsrs;
     var prevState = f.state || c.state || 'new';
@@ -1146,58 +1158,42 @@
     var D = clamp(Number(f.difficulty) || 5, 1, 10);
     var last = f.lastReview || c.lastReview || null;
     var elapsed = last ? Math.max(0, (now - last) / DAY) : 0;
-    var R = S > 0 ? retrievability(elapsed, S) : 0;
-
-    // Difficulty: grade-driven step + gentle mean reversion toward 5.
-    var dStep = { 1: 0.9, 2: 0.35, 3: -0.05, 4: -0.55 }[g];
-    var D2 = clamp(Math.round((D + dStep + (5 - D) * 0.04) * 100) / 100, 1, 10);
-
-    var S2, state2, dueMs, lapses = countOf(f.lapses);
-    var isNew = prevState === 'new' || S <= 0;
-    if (isNew || prevState === 'learning' || prevState === 'relearning') {
-      // Initial stability by grade; Again stays in learning (10 minutes).
-      var S0 = { 1: 0.4, 2: 1.1, 3: 2.4, 4: 5.0 }[g];
-      S2 = Math.max(S, S0) * (prevState === 'relearning' && g > 1 ? 0.7 : 1);
-      // Strict grade monotonicity also in learning: when prior stability
-      // already exceeds S0, Hard/Good/Easy previously collapsed to one due
-      // date. Scale by grade so Hard < Good < Easy always holds.
-      if (g > 1 && S >= S0) S2 = S * { 2: 1.05, 3: 1.25, 4: 1.6 }[g]
-        * (prevState === 'relearning' ? 0.7 : 1);
-      if (g === 1) { state2 = prevState === 'relearning' ? 'relearning' : 'learning'; dueMs = 10 * MIN; S2 = Math.min(S2, 0.5); }
-      else { state2 = 'review'; dueMs = intervalFor(S2, retention) * DAY; }
-      if (prevState === 'relearning' && g === 1) lapses++;
-    } else if (g === 1) {
-      // Lapse: stability collapses, short relearning step.
-      S2 = clamp(S * 0.3 * (1.1 - D2 / 20), 0.2, Math.max(0.3, S));
-      state2 = 'relearning'; lapses++; dueMs = 10 * MIN;
+    var R = S > 0 ? retrievability(elapsed, S, opts) : 0;
+    var isNew = prevState === 'new' || S <= 0 || !last && countOf(f.reps) === 0;
+    var D2, S2, state2, dueMs, lapses = countOf(f.lapses);
+    if (isNew) {
+      S2 = w[g - 1]; D2 = fsrs6InitD(w, g);
+      if (g === 1) { state2 = 'learning'; dueMs = 10 * MIN; }
+      else { state2 = 'review'; dueMs = intervalFor(S2, retention, opts) * DAY; }
     } else {
-      // Successful review: growth rises with grade, falls with difficulty,
-      // and is larger when recall was effortful (low retrievability).
-      var base = { 2: 1.35, 3: 2.1, 4: 3.0 }[g];
-      var diffFactor = clamp((11 - D2) / 6, 0.55, 1.65);
-      var rFactor = clamp(1.25 - R * 0.45, 0.8, 1.25);
-      S2 = S * base * diffFactor * rFactor;
-      // Guarantee strict monotonicity across grades for this card.
-      var floor = { 2: S * 1.15 + 0.1, 3: S * 1.6 + 0.2, 4: S * 2.2 + 0.3 }[g];
-      S2 = Math.max(S2, floor);
-      state2 = 'review';
-      dueMs = intervalFor(S2, retention) * DAY;
+      var deltaD = -w[6] * (g - 3);
+      var dPrime = D + deltaD * (10 - D) / 9;
+      D2 = clamp(w[7] * fsrs6InitD(w, 4) + (1 - w[7]) * dPrime, 1, 10);
+      if (elapsed < 1) { // same-day short-term stability (FSRS-6)
+        S2 = S * Math.exp(w[17] * (g - 3 + w[18])) * Math.pow(S, -w[19]);
+        if (g >= 2) S2 = Math.max(S2, S); // successful same-day recall never lowers S
+      } else if (g === 1) { // post-lapse
+        var forget = w[11] * Math.pow(D2, -w[12]) * (Math.pow(S + 1, w[13]) - 1) * Math.exp(w[14] * (1 - R));
+        S2 = Math.min(forget, S / Math.exp(w[17] * w[18]));
+      } else { // successful recall
+        var hard = g === 2 ? w[15] : 1, easy = g === 4 ? w[16] : 1;
+        S2 = S * (1 + Math.exp(w[8]) * (11 - D2) * Math.pow(S, -w[9]) * (Math.exp(w[10] * (1 - R)) - 1) * hard * easy);
+      }
+      if (g === 1) {
+        if (prevState === 'review') lapses++;
+        state2 = prevState === 'learning' ? 'learning' : 'relearning';
+        dueMs = 10 * MIN;
+      } else { state2 = 'review'; dueMs = intervalFor(S2, retention, opts) * DAY; }
     }
-    S2 = Math.round(clamp(S2, 0.1, 36500) * 1000) / 1000;
+    S2 = Math.round(clamp(S2, 0.001, 36500) * 10000) / 10000;
+    D2 = Math.round(clamp(D2, 1, 10) * 10000) / 10000;
     var intervalDays = dueMs / DAY;
-
-    c.fsrs = { stability: S2, difficulty: D2, state: state2, reps: countOf(f.reps) + 1, lapses: lapses, lastReview: now, elapsedDays: Math.round(elapsed * 1000) / 1000, retrievability: Math.round(R * 1000) / 1000 };
-    // Mirror onto the legacy fields the existing queue/UI already reads.
-    c.state = state2;
-    // v5.166: mirror stability/difficulty too — imported cards carrying
-    // top-level copies kept stale (even negative/99) values forever.
-    c.stability = S2; c.difficulty = D2;
+    c.fsrs = { version: 6, stability: S2, difficulty: D2, state: state2, reps: countOf(f.reps) + 1, lapses: lapses, lastReview: now, elapsedDays: Math.round(elapsed * 1000) / 1000, retrievability: Math.round(R * 1000) / 1000 };
+    c.state = state2; c.stability = S2; c.difficulty = D2;
     c.due = now + Math.round(dueMs);
-    c.interval = state2 === 'review' ? Math.max(1, Math.round(intervalDays)) : state2 === 'relearning' ? Math.max(1, Math.round(S2)) : (c.interval || 0);
+    c.interval = state2 === 'review' ? Math.max(1, Math.round(intervalDays)) : Math.max(1, Math.round(S2));
     c.ease = easeFromDifficulty(D2);
-    c.reps = c.fsrs.reps;
-    c.lapses = lapses;
-    c.lastReview = now;
+    c.reps = c.fsrs.reps; c.lapses = lapses; c.lastReview = now;
     c.step = state2 === 'review' ? 0 : (c.step || 0);
     return c;
   }
@@ -1738,7 +1734,7 @@
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,
-    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, hybridSearch: hybridSearch, searchSnippet: searchSnippet, searchTokens: searchTokens, editDistance: editDistance, fuzzyTokenScore: fuzzyTokenScore, migrateCardToFsrs: migrateCardToFsrs,
+    fsrsSchedule: fsrsSchedule, FSRS6_W: FSRS6_W.slice(), retrievability: retrievability, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, hybridSearch: hybridSearch, searchSnippet: searchSnippet, searchTokens: searchTokens, editDistance: editDistance, fuzzyTokenScore: fuzzyTokenScore, migrateCardToFsrs: migrateCardToFsrs,
     retrievability: retrievability,
     plannerConflicts: plannerConflicts, carryOverTasks: carryOverTasks,
     migrateKv: migrateKv, migrateApexStores: migrateApexStores, APEX_MIGRATIONS: APEX_MIGRATIONS, APEX_DATA_VERSION: APEX_DATA_VERSION,

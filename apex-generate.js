@@ -418,7 +418,7 @@
       accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
       hintAr: 'بطاقات مراجعة من ملف البطاقة نفسه — ملف كامل جاهز في المكتبة (وللمعاينة والحفظ داخل بطاقاتي استخدم الأداة أسفل الأنواع).',
       hintEn: 'Flashcards from this very file — a complete file in your library (preview/save into my cards: tool under the kinds).',
-      prompt: function (p) { return 'ولّد بطاقات مراجعة (Flashcards) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل بطاقة: وجه سؤال/مصطلح وظهر إجابة دقيقة مختصرة، غطِّ كل النقاط المهمة بلا حذف، ممنوع منعًا باتًا أسئلة ميتا عن اسم الدرس/المحاضرة/الملف، أو المحاضر منو، أو بدرس وين/الجامعة، أو صفحة كذا فيها شنو؛ كل سؤال من حقيقة علمية في محتوى المصدر فقط، وإن غاب نص كافٍ صرّح بدل الاختراع. مصطلحات طبية بالإنجليزية مع شرح عربي، ورتّبها بعناوين موضوعات. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
+      prompt: function (p) { return 'ولّد بطاقات مراجعة (Flashcards) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل بطاقة: وجه سؤال/مصطلح وظهر إجابة دقيقة مختصرة وحقل «لماذا؟» (why) جملة قصيرة تشرح سبب الإجابة من المصدر فقط، وإن لم يذكر المصدر سببًا اتركه فارغًا ولا تخترع سببًا، غطِّ كل النقاط المهمة بلا حذف، ممنوع منعًا باتًا أسئلة ميتا عن اسم الدرس/المحاضرة/الملف، أو المحاضر منو، أو بدرس وين/الجامعة، أو صفحة كذا فيها شنو؛ كل سؤال من حقيقة علمية في محتوى المصدر فقط، وإن غاب نص كافٍ صرّح بدل الاختراع. مصطلحات طبية بالإنجليزية مع شرح عربي، ورتّبها بعناوين موضوعات. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
     questions: { icon: '✔️', ar: 'توليد أسئلة امتحان', en: 'Generate exam questions', feature: 'cards-questions',
       accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
       hintAr: 'أسئلة امتحان من ملف البطاقة نفسه مع الإجابات والشرح — ملف كامل في المكتبة (وللمعاينة والحفظ داخل الامتحانات استخدم الأداة أسفل الأنواع).',
@@ -991,7 +991,7 @@
         var failedChunks=(items.failedChunks||[]).slice();
         var now=Date.now();
         var listing=kind==='cards'
-          ? items.map(function(cd,i){return (i+1)+'. '+cd.front+'\n   '+cd.back;}).join('\n')
+          ? items.map(function(cd,i){return (i+1)+'. '+cd.front+'\n   '+cd.back+((cd.extra||cd.why)?'\n   لماذا؟ '+(cd.extra||cd.why):'');}).join('\n')
           : items.map(function(q,i){return (i+1)+'. '+q.text;}).join('\n');
         var hold=makeHold(kind,{items:items}); hold.ready=true;
         var writeDest=function(){
@@ -1010,7 +1010,7 @@
                   return Promise.all(plan.map(function(pl){
                     if(pl.already){already++;return null;}
                     var cd=pl.item;
-                    return idbPut('cards',{id:pl.id,deckId:real.id,noteId:'note-'+pl.id,guid:pl.id.slice(-12),ord:0,type:'basic',fields:{front:escHtml(cd.front),back:escHtml(cd.back)},tags:['ai-generated','gemini','unreviewed'],reviewState:'unreviewed',medicalApproved:false,state:'new',step:0,due:now,interval:0,ease:2500,reps:0,lapses:0,created:now,updated:now,genFingerprint:pl.key})
+                    return idbPut('cards',{id:pl.id,deckId:real.id,noteId:'note-'+pl.id,guid:pl.id.slice(-12),ord:0,type:'basic',fields:{front:escHtml(cd.front),back:escHtml(cd.back),extra:escHtml(cd.extra||cd.why||'')},tags:['ai-generated','gemini','unreviewed'],reviewState:'unreviewed',medicalApproved:false,state:'new',step:0,due:now,interval:0,ease:2500,reps:0,lapses:0,created:now,updated:now,genFingerprint:pl.key})
                       .then(function(ok){ if(ok)saved++; else failed++; });
                   })).then(function(){return{deck:real,saved:saved,already:already,failed:failed,total:items.length};});
                 });
@@ -1159,7 +1159,7 @@
           if (kind === 'cards') {
             var front = String(x.front || x.q || x.question || x.term || '').trim();
             var back = String(x.back || x.a || x.answer || x.definition || '').trim();
-            return front && back ? { front: front, back: back } : null;
+            var why = String(x.why || x.extra || x.explanation || '').trim(); return front && back ? { front: front, back: back, extra: why } : null;
           }
           var opts = (x.options || x.choices || []).map(function (o) { return String(o && o.text != null ? o.text : o).trim(); }).filter(Boolean);
           var correct = typeof x.correct === 'number' ? x.correct : typeof x.answerIndex === 'number' ? x.answerIndex : -1;
@@ -1228,7 +1228,7 @@
               return Promise.all(plan.map(function (pl) {
                 if (pl.already) { already++; return null; }
                 var cd = pl.item;
-                return idbPut('cards', { id: pl.id, deckId: real.id, noteId: 'note-' + pl.id, guid: pl.id.slice(-12), ord: 0, type: 'basic', fields: { front: escHtml(cd.front), back: escHtml(cd.back) }, tags: ['ai-generated', provider, 'unreviewed'], reviewState: 'unreviewed', medicalApproved: false, state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0, created: now, updated: now, genFingerprint: pl.key })
+                return idbPut('cards', { id: pl.id, deckId: real.id, noteId: 'note-' + pl.id, guid: pl.id.slice(-12), ord: 0, type: 'basic', fields: { front: escHtml(cd.front), back: escHtml(cd.back), extra: escHtml(cd.extra || cd.why || '') }, tags: ['ai-generated', provider, 'unreviewed'], reviewState: 'unreviewed', medicalApproved: false, state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0, created: now, updated: now, genFingerprint: pl.key })
                   .then(function (ok) { if (ok) saved++; else failed++; });
               })).then(function () { return { deck: real, saved: saved, already: already, failed: failed, total: items.length }; });
             });
