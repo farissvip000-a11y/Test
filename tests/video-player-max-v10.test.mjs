@@ -24,10 +24,14 @@ for (const id of ['play', 'back10', 'fwd10', 'speed', 'mute', 'fullscreen'])
 ok(/id: 'fit'[^}]*zone: 'more'/.test(lib), 'fit moved to more');
 ok(!/id: 'cc'/.test(lib) && !/id: 'aiSub'/.test(lib), 'cc/translate leave main bar');
 ok(lib.includes("h('div', { class: 'vp-study-extra' }, ccBtn, aiSubBtn)"), 'cc+translate/transcribe in study sheet');
-// auto-hide + tap toggles controls, not playback
+// auto-hide + tap plays/pauses (Fariss «بضغط وماف شئ بحصل»: show/hide-only
+// tap read as a dead press, and the player opened with controls hidden)
 ok(lib.includes("vpMode === 'watch' ? 2600 : 6000"), 'auto-hide during playback');
-ok(lib.includes("stage.classList.remove('vp-show'); } else showUI();"), 'single tap show/hide controls');
-ok(!lib.includes('tapTimer = setTimeout(() => { togglePlay()'), 'tap no longer toggles play');
+ok(lib.includes("tapTimer = setTimeout(() => { togglePlay(); showUI(); }, 260)"), 'single tap play/pause');
+ok(lib.includes("class: 'vp-stage vp-show vp-paused'"), 'controls + paused state visible on open');
+ok(lib.includes('.vp-stage.vp-paused .vp-big{opacity:1'), 'big play button visible while paused');
+ok(lib.includes("gest.addEventListener('pointercancel', (e) => endPtr(e, true))"), 'pointercancel is not a tap');
+ok(lib.includes("k === 'Escape'"), 'Escape closes pops/more menu');
 ok(lib.includes("if (e.pointerType === 'mouse') showUI()"), 'touch drag does not summon controls');
 ok(lib.includes('.vp-stage:not(.vp-show) .vp-controls{pointer-events:none}'), 'hidden controls take no touches');
 // control height cap + touch size + video area
