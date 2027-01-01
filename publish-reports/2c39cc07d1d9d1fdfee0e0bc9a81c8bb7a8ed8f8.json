@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "2c39cc07d1d9d1fdfee0e0bc9a81c8bb7a8ed8f8",
+ "zolai_report_path": "reports/report-10-whitespace-design-20270101-21-2027-01-01.md",
+ "report_committed_at": "2027-01-01T15:17:52Z",
+ "report_content_sha": "d2fa4a1507ea8329199fc38495d6bfbf8a9adb6f5d60e1ec6e2e4406d8f5bf55",
+ "report_blob_sha": "295cbf07c4c5ad03b51ad8cad63c113de27f7bc2",
+ "gate_checked_at": "2027-01-01T17:17:53.357251+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.21",
+ "base_commit": "1e5c00ff81229265c36f33aa1d3c01717f283cb0",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.20"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.20"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "reports/report-10-whitespace-design-20270101-21-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

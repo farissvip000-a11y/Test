@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "2c39cc07d1d9d1fdfee0e0bc9a81c8bb7a8ed8f8",
+ "zolai_report_path": "reports/report-10-whitespace-design-20270101-21-2027-01-01.md",
+ "report_committed_at": "2027-01-01T15:17:52Z",
+ "report_content_sha": "d2fa4a1507ea8329199fc38495d6bfbf8a9adb6f5d60e1ec6e2e4406d8f5bf55",
+ "report_blob_sha": "295cbf07c4c5ad03b51ad8cad63c113de27f7bc2",
+ "gate_checked_at": "2027-01-01T17:17:53.357251+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
