@@ -472,18 +472,34 @@ async function clearMadeMindMapsOnce() {
 
 async function boot() {
   const msg = document.getElementById('boot-msg');
+  /* .13 BOOT-STUCK (Fariss 2027-01-01): every stage is named for the
+     watchdog, DB open is time-boxed (a blocked IndexedDB hung the
+     splash forever with no error), and the one-time mind-map cleanup
+     no longer blocks first render — it scanned every document/blob
+     before the router ever painted. */
+  const stage = (x) => { try { window.__apexBootStage = x; } catch (e) {} };
+  const timeBox = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label)), ms))]);
   try {
-    await openDB();
-    await clearMadeMindMapsOnce();
+    stage('db');
+    await timeBox(openDB(), 10000, 'فتح قاعدة البيانات المحلية أخذ وقتًا طويلًا');
+    const cleanupLater = () => { clearMadeMindMapsOnce().catch(() => {}); };
     // v5.257: smart whiteboard removed (owner decision 2026-12-21) — one-time cleanup of its local leftovers.
     try { ['apex.wb.lecture.v1', 'apex_wb_gemini_tts', 'apex_wb_langmode', 'apex_wb_last'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
     try { indexedDB.deleteDatabase('apex-wb-cache'); } catch (e) { /* ignore */ }
-    await loadPrefs();
+    stage('prefs');
+    await timeBox(loadPrefs(), 10000, 'قراءة الإعدادات المحلية أخذت وقتًا طويلًا');
     setLang(getPrefs().lang); applyTheme(); paintOfflineIndicator(); if (!navigator.onLine) __apexProbeOnline();
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     document.body.dataset.ready = '1';
-    await startRouter();
+    stage('router');
+    /* Router time-boxed too: if first render hangs (module/network),
+       splash still lifts and the router finishes in background instead
+       of Fariss sitting on the icon screen. */
+    await timeBox(startRouter(), 12000, 'router-slow').catch((e) => { if (!/router-slow/.test(String(e && e.message))) throw e; console.warn('first render slow, splash lifted', e); });
     document.getElementById('boot')?.remove(); // v5.205: splash ends at first render, before secondary inits
+    stage('done');
+    try { sessionStorage.removeItem('apex-boot-reloaded'); } catch (e) {}
+    cleanupLater();
     window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.205 boot timing evidence
     // v5.414 Fariss: floating pomodoro cancelled for good — no init, no bubble.
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }

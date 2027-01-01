@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "b7aab7c56c95fd4e5b15679f9e09904db9a631a1900ec79d9b96edfef27488a7",
-  "s": 144663,
-  "gz": 42857,
+  "h": "3f86603cb7aa24041e28acf2a2a84f3e1d5047897b543ecdbc59d4c8653a38f6",
+  "s": 145268,
+  "gz": 43129,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "4977c39a2b982dcc205d5f2f57c00966cf296903e844b23324fbd8deaf22bd93",
+  "h": "d2ef0a6cdf8a4a5b8ac1ed5f3b090acf5c7ae0036d17ee7fb7fa257c93720be2",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "3bd6eb0b2a97400fa69391a9ac1e53c2ab0c01263223dad29ce4b7d5ebc4bb43",
-  "s": 309006,
-  "gz": 99770,
+  "h": "46a86369df7372c968d5d15c9ed20551b3c2bb27464be67ae1d15fa6009e9d00",
+  "s": 310285,
+  "gz": 100266,
   "g": "critical"
  },
  {
