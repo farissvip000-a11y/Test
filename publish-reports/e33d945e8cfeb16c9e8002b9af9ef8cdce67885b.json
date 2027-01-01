@@ -7,11 +7,11 @@
  "gate_checked_at": "2027-01-01T16:28:55.519317+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20270101.18",
- "base_commit": "91aa2f02bfaafe9da6231a49955c5a0d13d6e050",
+ "base_commit": "0b00b39fca3e4d8bb10866a39b830c4d4b1b16e1",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "10.20270101.16"
+  "main_sw_version": "10.20270101.18"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,9 +19,17 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "10.20270101.16"
+  "main_sw_version": "10.20270101.18"
  },
- "deleted_files": [],
+ "deleted_files": [
+  "scripts/complete-anatomy-arabic-20270101.mjs",
+  "tests/anatomy-arabic-duplicates-v10.test.mjs",
+  "tests/bergamot-aren-v10.test.mjs",
+  "tests/muse-poll-5s-v10.test.mjs",
+  "tests/muse-single-door-v10.test.mjs",
+  "tests/ocr-handwriting-v10.test.mjs",
+  "tests/term-lens-aren-v10.test.mjs"
+ ],
  "tests": {
   "summary": "see zolai report",
   "report_path": "outbox/report-10-rollback-16-20270101-18-2027-01-01.md"

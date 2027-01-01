@@ -514,9 +514,8 @@ async function renderProject(root, id) {
   style(); const p = await P.get(id); if (!p) { appGo('audiolec'); return () => {}; }
   const flat = () => p.chapters.flatMap((c, ci) => c.parts.map((x, pi) => ({ ci, pi, t: x.t, ok: x.ok, dur: x.dur })));
   let keyMsg = '', cur = 0, off0 = 0, playing = false, rate = 1, url = null, tok = 0, ctl = null, running = false, sleepT = null, wl = null;
-  const PA = window.ApexPersistentAudio || null; const audio = PA ? PA.element() : new Audio(), prog = E('div', { class: 'card' }), chs = E('div', { style: 'display:flex;flex-direction:column;gap:6px' }), pl = E('div', { class: 'card' });
+  const audio = new Audio(), prog = E('div', { class: 'card' }), chs = E('div', { style: 'display:flex;flex-direction:column;gap:6px' }), pl = E('div', { class: 'card' });
   try { const sp = JSON.parse(localStorage.getItem('al_pos_' + id) || '0'); if (typeof sp === 'number') cur = sp; else if (sp) { cur = sp.c || 0; off0 = sp.t || 0; } } catch (e) { /* ignore */ }
-  if (PA) { const c0 = PA.current(); if (c0 && c0.id.indexOf('al:' + id + ':') === 0) { playing = !!c0.playing; const n0 = Number(c0.id.split(':').pop()); if (Number.isFinite(n0)) cur = n0; } }
   const save = () => P.put(p).then(() => true).catch(() => false); // false = NOT saved; callers must not claim success
   const totals = () => { const f = flat(), sc = p.chapters.filter((c) => c.script).length; return { sc, parts: f.length, ok: f.filter((x) => x.ok).length }; };
   const quotaText = () => { const f = flat(); const need = f.length ? f.filter((x) => !x.ok).length : Math.ceil(p.minutes * SPEAK * 6 / PART); const u = usage().n, lim = ttsLimit(), nk = Math.max(1, gKeys().length); return L('طلبات الصوت المطلوبة: ', 'Audio requests needed: ') + need + L(' · استُعمل اليوم على هذا الجهاز: ', ' · used today on this device: ') + u + L(' · الحد اليومي لكل مفتاح (تقديري، غير مؤكد): ', ' · daily limit per key (estimate, unconfirmed): ') + lim + (need + u > lim * nk ? L(' ⚠ قد لا تكفي حصة اليوم؛ سيُستأنف لاحقاً.', ' ⚠ today\'s quota may not suffice; resume later.') : ''); };
@@ -542,7 +541,6 @@ async function renderProject(root, id) {
   const mmss = (v) => { v = Math.max(0, Math.round(v)); const h = Math.floor(v / 3600), m = Math.floor(v % 3600 / 60), q = v % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(q).padStart(2, '0'); };
   let drag = false, lastSave = 0;
   function tickUI() {
-    if (PA) { const c0 = PA.current(); if (c0 && c0.id.indexOf('al:' + id + ':') !== 0) return; }
     const T = total(), P0 = pos(), sk = document.getElementById('al-seek'), tm = document.getElementById('al-time');
     if (sk && !drag) { sk.max = String(Math.max(1, Math.round(T))); sk.value = String(Math.round(P0)); }
     if (tm && !drag) tm.textContent = mmss(P0) + ' / ' + mmss(T) + ' · -' + mmss(T - P0);
@@ -551,13 +549,13 @@ async function renderProject(root, id) {
   }
   audio.addEventListener('timeupdate', tickUI);
   async function seekAbs(sec) { const f = flat(); if (!f.length) return; const s = seekPart(f, sec); cur = s.index; playing = true; await startPart(s.offset); }
-  const stopAll = () => { tok++; try { if (PA) { const c0 = PA.current(); if (c0 && c0.id.indexOf('al:' + id + ':') === 0) PA.pause(); } else audio.pause(); } catch (e) { /* ignore */ } try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
+  const stopAll = () => { tok++; try { audio.pause(); } catch (e) { /* ignore */ } try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
   async function startPart(off) {
     const f = flat(), my = ++tok; stopAll(); tok = my; if (cur >= f.length) { playing = false; cur = 0; paintPl(); return; }
     try { localStorage.setItem('al_pos_' + id, JSON.stringify({ c: cur, t: off || 0 })); } catch (e) { /* ignore */ } const it = f[cur]; paintPl(); paintCh();
     const blob = it.ok ? await A.get(akey(p, it)) : null; if (my !== tok) return;
     const next = () => { if (my === tok && playing) { cur++; startPart(); } };
-    if (blob) { if (PA) { PA.load({ id: 'al:' + id + ':' + cur, title: p.title, route: 'audiolec/' + id, blob, autoplay: true, onEnded: next }); audio.playbackRate = rate; if (off > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = off; } catch (e) { /* ignore */ } }, { once: true }); } else { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); audio.src = url; audio.playbackRate = rate; if (off > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = off; } catch (e) { /* ignore */ } }, { once: true }); audio.onended = next; audio.play().catch(() => { playing = false; paintPl(); }); } }
+    if (blob) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); audio.src = url; audio.playbackRate = rate; if (off > 0) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = off; } catch (e) { /* ignore */ } }, { once: true }); audio.onended = next; audio.play().catch(() => { playing = false; paintPl(); }); }
     else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(stripSpeakerTags(it.t)); u.lang = p.settings.lang === 'en' ? 'en-US' : 'ar-SA'; u.rate = rate; u.onend = next; u.onerror = next; speechSynthesis.speak(u); }
     else { playing = false; toast(L('لا يوجد صوت لهذا الجزء بعد', 'No audio for this part yet'), 'err'); paintPl(); }
   }
@@ -687,7 +685,7 @@ async function renderProject(root, id) {
   }
   root.append(E('div', { class: 'al' }, prog, pl, chs, trCard)); paintProg(); paintCh(); paintPl(); paintTr();
   if (window.__alAuto === id) { window.__alAuto = null; run(); }
-  return () => { /* persistent audio keeps playing after leaving (Fariss); only speechSynthesis stops */ try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } clearTimeout(sleepT); clearInterval(poll); if (url) URL.revokeObjectURL(url); };
+  return () => { stopAll(); clearTimeout(sleepT); clearInterval(poll); /* a running generation continues in the background */ if (url) URL.revokeObjectURL(url); };
 }
 async function render(root, o) {
   const id = o && o.args && o.args[0];

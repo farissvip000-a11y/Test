@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "b8391b7beee134e855fb55fa40493297cdbcb6b97db8105a75272d647ecc7ee5",
-  "s": 145659,
-  "gz": 43252,
+  "h": "566c54865fd08a5f2e672f41d259582fe2e9af4ad580da1d19fe63ba104131da",
+  "s": 145462,
+  "gz": 43182,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "1fb1a753e035f0d54064bf6170a42d349633c885741382d72fcedccd5c6c8c95",
+  "h": "daa550ac1f4088bddfdc63f5bb7923284d38a653fa752fa03fcaccfb01d014df",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -267,16 +267,16 @@
  },
  {
   "u": "./apex-audio-persistent.js",
-  "h": "1f820affcb4fea0df8e50eb849f679c8da071f91dbc8726c766ff2a868c03424",
-  "s": 17734,
-  "gz": 6014,
+  "h": "b70d8bdf21e3e33e56043b296a22d584301f80f3dc0636d5216e153f442c86b8",
+  "s": 12353,
+  "gz": 4450,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
-  "h": "5777ce45f4d634c15ce3d8c09710b5037be8fba6b88ad85d1f139870e1a77314",
-  "s": 732206,
-  "gz": 217626,
+  "h": "5c82159e53cc48f175af6dc20842e5972bd5626f7d72d0996424b217d0fcf940",
+  "s": 730418,
+  "gz": 217205,
   "g": "critical"
  },
  {
@@ -1080,9 +1080,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "5a5523cbfd92a532b0671d1fb0cce6eb2ab39e2da8c418c44217488f3a7335bc",
-  "s": 228046,
-  "gz": 67182,
+  "h": "e36c5bfdb85707ef0b565ecb22eb0f8bec4c3f7109bb87e34cb565df3a2029da",
+  "s": 223235,
+  "gz": 65620,
   "g": "critical"
  },
  {
@@ -1220,23 +1220,23 @@
  },
  {
   "u": "./apex-ocr-offline.js",
-  "h": "7ce9972dad4226e7b353323448820a36be02964f20bd656ec6eecfca520909f3",
-  "s": 31101,
-  "gz": 10849,
+  "h": "5b03c21b4e0f17776f3e0adb8a0b57a2495a41b51ee987325aff28cf0cb67f20",
+  "s": 15975,
+  "gz": 5748,
   "g": "critical"
  },
  {
   "u": "./apex-bergamot.js",
-  "h": "ead130ba5fbab4d55134018bbd0194642697db2fb6974ef55020b96c2dba9ff3",
-  "s": 25396,
-  "gz": 8893,
+  "h": "be8159063057abeae4e298661ddc06c4505e1141da6cb628ba50f5a24c31fc24",
+  "s": 19262,
+  "gz": 6993,
   "g": "critical"
  },
  {
   "u": "./apex-term-lens.js",
-  "h": "32f1e016a3549b08849aa35ce895b65214f4376defa1aabf7c25db58d814dbcf",
-  "s": 108932,
-  "gz": 33686,
+  "h": "c07f201bc537ccccd1babf64561d2cf3ec270ae2748a59444eda6dba3e02e662",
+  "s": 101544,
+  "gz": 31793,
   "g": "critical"
  },
  {
@@ -1262,9 +1262,9 @@
  },
  {
   "u": "./apex-pick-anatomy-notes.js",
-  "h": "a2777584ad3b515cae81d8f34e78d2190370591d74dae50d50463b44f72d80e9",
-  "s": 79301,
-  "gz": 23096,
+  "h": "edcd029cbb50dae92148d77669323debf272e6deaa0b2315b19610d7f43ad2bd",
+  "s": 79070,
+  "gz": 23042,
   "g": "critical"
  },
  {
@@ -1626,9 +1626,9 @@
  },
  {
   "u": "./audio-lecture.js",
-  "h": "8efbb6963b29a5380bfed90bd48e46240c804d997c84cd72b37bc2eb2347fe71",
-  "s": 95936,
-  "gz": 34089,
+  "h": "9ec1b9d0f25a6fee94a80102e3a64b326014059d84ac45438d09f49fb06e72d8",
+  "s": 95082,
+  "gz": 33850,
   "g": "optional"
  },
  {
@@ -1752,9 +1752,9 @@
  },
  {
   "u": "./anatomy/names.json",
-  "h": "0cd78680be6e5c53ef77f054613ba1194927c9e0081b5c5ec744a74774199e88",
-  "s": 912179,
-  "gz": 64756,
+  "h": "282d52f7b680d32b2a85b8512001fcd6e4caf5a189f23c00f11e0d522bffab13",
+  "s": 891189,
+  "gz": 61658,
   "g": "anatomy"
  },
  {
@@ -1773,9 +1773,9 @@
  },
  {
   "u": "./anatomy/concepts.json",
-  "h": "e430ea6c403e0888290b9ee0441e0556431c5cfbb42fe8197705f749f4d54758",
-  "s": 713008,
-  "gz": 55957,
+  "h": "9f84d0c4751c79a656bba4e6f06b04754cc5dbf73d6df69ee4b6a7958d4a3b2d",
+  "s": 646911,
+  "gz": 51447,
   "g": "anatomy"
  },
  {
