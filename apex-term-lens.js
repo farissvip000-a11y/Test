@@ -1107,95 +1107,46 @@
     if (window.ApexBergamot && String(term).indexOf(' ') > -1)
       window.ApexBergamot.mount(el, term, function () { openLens(term); });
   }
-  /* Instant card (Fariss 2027-01-01 «عايزها لحظية»): the tap NEVER
-     waits on the model. A cached Mozilla result, else the local
-     dictionary/sentence engine, renders synchronously in the same
-     tap; Mozilla translates in the background and replaces it with
-     its own result when ready (and caches it, so the repeat tap is
-     a cached Mozilla result instantly). Dictionary explain/clinical
-     supplement below, labeled. Model failure keeps the instant
-     result with the failure stated honestly. */
-  function instantHit(term) {
-    var h = lookup(term);
-    if (h && h.ar && h.source.indexOf('هل تقصد') !== 0) return h;
-    var d = decompose(term);
-    if (d && d.ar) return d;
-    if (term.indexOf(' ') >= 0) {
-      var st = translateSentence(term);
-      if (st && st.ar && st.known > 0) return st;
-    }
-    return null;
-  }
+  /* Model-first card: translation starts the moment the card opens.
+     Dictionary explain/clinical for a single word supplement below
+     (labeled), never as the translation. Model failure falls back
+     to the dictionary path with the failure stated honestly. */
   function renderModel(term) {
-    var cachedAr = window.ApexBergamot.cached ? window.ApexBergamot.cached(term) : null;
-    var instant = cachedAr ? null : instantHit(term);
-    var supplement = term.indexOf(' ') < 0 ? lookup(term) : null;
-    if (supplement && supplement.source.indexOf('هل تقصد') === 0) supplement = null;
-    var firstAr = cachedAr || (instant && instant.ar) ||
-      'جاري الترجمة بنموذج Mozilla على جهازك…';
-    var firstSrc = cachedAr
-      ? 'Mozilla Bergamot — نتيجة محفوظة على جهازك، لحظية وبدون نت'
-      : instant
-        ? 'ترجمة فورية من القاموس المحلي — Mozilla بيترجم في الخلفية وحيستبدلها بنتيجته'
-        : 'Mozilla Bergamot — ترجمة عصبية أوفلاين، بدون نت';
     var el = showCard(
       '<h3>' + esc(term) + '</h3>' +
-      '<div class="atl-ar">' + esc(firstAr) + '</div>' +
-      (supplement && supplement.explain ? '<div>' + esc(supplement.explain) + '</div>' : '') +
-      (supplement && supplement.clinical ? '<div class="atl-clin">🩺 ' + esc(supplement.clinical) + '</div>' : '') +
-      '<div class="atl-src">' + esc(firstSrc) + '</div>' +
+      '<div class="atl-ar">جاري الترجمة بنموذج Mozilla فوراً على جهازك…</div>' +
+      '<div class="atl-src">Mozilla Bergamot — ترجمة عصبية أوفلاين، بدون نت وبدون قاموس محلي</div>' +
       '<div class="atl-row">' +
-      '<button type="button" class="atl-btn primary" data-act="card"' +
-        ((cachedAr || instant) ? '' : ' disabled') + '>🗂️ اعمل بطاقة</button>' +
+      '<button type="button" class="atl-btn primary" data-act="card" disabled>🗂️ اعمل بطاقة</button>' +
       '<button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button>' +
       '</div><div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
-    var hit = (cachedAr || instant) ? { term: term, ar: cachedAr || instant.ar,
-      explain: supplement ? supplement.explain : (instant && instant.explain) || '',
-      clinical: supplement ? supplement.clinical : (instant && instant.clinical) || '',
-      source: firstSrc } : null;
-    var modelDone = !!cachedAr;
-    /* Dictionary chunks/shard may still be loading (tuberosity lives
-       in the anatomy chunk): fetch them in the background and fill
-       the instant result the moment they land, if Mozilla has not
-       already replaced it. Files are precached optional store, so
-       this is local-disk speed, not Zain. */
-    if (!cachedAr && !instant) {
-      Promise.all([ensureData(), ensureShardsFor(term)]).then(function () {
-        if (!el.isConnected || modelDone) return;
-        var h2 = instantHit(term);
-        if (!h2) return;
-        instant = h2;
-        hit = { term: term, ar: h2.ar, explain: h2.explain || '',
-          clinical: h2.clinical || '', source: firstSrc };
-        el.querySelector('.atl-ar').textContent = h2.ar;
-        el.querySelector('[data-act="card"]').disabled = false;
-      }).catch(function () {});
-    }
-    if (!cachedAr) window.ApexBergamot.translate(term).then(function (ar) {
-      modelDone = true;
+    var hit = null;
+    window.ApexBergamot.translate(term).then(function (ar) {
       if (!el.isConnected) return;
+      var supplement = term.indexOf(' ') < 0 ? lookup(term) : null;
       hit = { term: term, ar: ar,
-        explain: supplement ? supplement.explain : (instant && instant.explain) || '',
-        clinical: supplement ? supplement.clinical : (instant && instant.clinical) || '',
+        explain: supplement ? supplement.explain : '',
+        clinical: supplement ? supplement.clinical : '',
         source: 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت' };
       el.querySelector('.atl-ar').textContent = ar;
-      el.querySelector('.atl-src').textContent = hit.source;
+      if (hit.explain) {
+        var ex = document.createElement('div');
+        ex.textContent = hit.explain;
+        el.querySelector('.atl-src').before(ex);
+      }
+      if (hit.clinical) {
+        var cl = document.createElement('div');
+        cl.className = 'atl-clin'; cl.textContent = '🩺 ' + hit.clinical;
+        el.querySelector('.atl-src').before(cl);
+      }
       el.querySelector('[data-act="card"]').disabled = false;
     }).catch(function (err) {
-      modelDone = true;
       if (!el.isConnected) return;
-      if (instant) {
-        el.querySelector('.atl-src').textContent =
-          'دي ترجمة القاموس المحلي الفورية — تعذّرت ترجمة Mozilla (' +
-          (err && err.message || err) + '). ' + (instant.source || '');
-        return;
-      }
-      var h2 = instantHit(term);
+      var h2 = lookup(term) || decompose(term);
       if (h2) {
-        h2.source = 'تعذّرت ترجمة نموذج Mozilla (' + (err && err.message || err) +
-          ') — دي ترجمة القاموس المحلي احتياطياً. ' + h2.source;
+        h2.source = 'تعذّرت ترجمة نموذج Mozilla (' + (err && err.message || err) + ') — دي ترجمة القاموس المحلي احتياطياً. ' + h2.source;
         renderHit(h2);
       } else renderUnknown(term);
     });
@@ -1502,11 +1453,5 @@
   });
 
   css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
-  /* «لحظية»: load the comprehensive dictionary chunks in the
-     background right after boot (precached on device, no Zain cost
-     after first install) so a tapped word like tuberosity resolves
-     synchronously instead of waiting on a lazy chunk. */
-  if (typeof setTimeout === 'function')
-    setTimeout(function () { ensureData().catch(function () {}); }, 600);
   window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, suggest: suggest, editDistance: editDistance, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();
