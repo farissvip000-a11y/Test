@@ -110,6 +110,340 @@
     'pelvis': ['الحوض', 'حلقة عظمية تصل العمود الفقري بالطرفين السفليين.', ''],
     'sacrum': ['العجز', 'عظمة مثلثة من خمس فقرات ملتحمة أسفل العمود الفقري.', '']
   };
+  /* Fariss 2026-12-31 screenshot: «during» said «مصطلح جديد ما في القاموس»
+     although it existed in the lazy general chunk — the chunk had not
+     arrived on Zain, so every functional word was unknown. Root fix:
+     ALL functional words (prepositions/conjunctions/pronouns/auxiliaries/
+     determiners/question words/common adverbs) are embedded here in the
+     critical lens file itself, so they resolve instantly offline with the
+     light shell update, no chunk download needed. long/lung confusable
+     pair is explicit: long (o) = طويل, lung (u) = رئة. */
+  var FUNCTIONAL = {
+    "the": ["الـ (أداة تعريف)", "تسبق الاسم المعروف أو المحدد", ""],
+    "a": ["واحد / أيّ", "أداة نكرة قبل صوت ساكن", ""],
+    "an": ["واحد / أيّ", "أداة نكرة قبل صوت متحرك", ""],
+    "and": ["و", "تربط بين كلمتين أو جملتين", ""],
+    "or": ["أو", "للتخيير بين بدائل", ""],
+    "but": ["لكن", "للمقابلة أو الاستدراك", ""],
+    "if": ["إذا / لو", "لأداة الشرط", ""],
+    "then": ["عندها / ثم", "نتيجة الشرط أو الترتيب الزمني", ""],
+    "else": ["وإلا / غير ذلك", "ما عدا ذلك", ""],
+    "because": ["لأن", "تذكر السبب", ""],
+    "since": ["منذ / بما أن", "للزمن أو السبب حسب السياق", ""],
+    "as": ["كـ / عندما / بما أن", "للمقارنة أو الزمن أو السبب", ""],
+    "so": ["لذلك / جداً", "نتيجة أو درجة", ""],
+    "than": ["من (للمقارنة)", "بعد صفة المقارنة مثل bigger than", ""],
+    "that": ["أنّ / الذي / ذلك", "رابط أو اسم موصول أو إشارة", ""],
+    "this": ["هذا / هذه", "للقريب المفرد", ""],
+    "these": ["هؤلاء / هذه", "للقريب الجمع", ""],
+    "those": ["أولئك / تلك", "للبعيد الجمع", ""],
+    "there": ["هناك / يوجد", "للمكان أو بداية جملة الوجود", ""],
+    "here": ["هنا", "للمكان القريب", ""],
+    "where": ["أين / حيث", "للسؤال عن المكان أو ربطه", ""],
+    "when": ["متى / عندما", "للسؤال عن الزمن أو ربطه", ""],
+    "why": ["لماذا", "للسؤال عن السبب", ""],
+    "how": ["كيف / كم", "للسؤال عن الطريقة أو المقدار", ""],
+    "what": ["ما / ماذا", "للسؤال عن شيء", ""],
+    "which": ["أيّ / الذي", "للسؤال أو الوصل لغير العاقل", ""],
+    "who": ["من / الذي", "للعاقل", ""],
+    "whom": ["من (مفعول به)", "صيغة رسمية للمفعول", ""],
+    "whose": ["لمن / الذي يملك", "للسؤال عن الملكية", ""],
+    "whoever": ["من كان / أيّاً كان", "أي شخص مهما كان", ""],
+    "whatever": ["مهما كان / أي شيء", "لأي شيء دون تحديد", ""],
+    "whenever": ["كلما / متى ما", "في أي وقت", ""],
+    "wherever": ["حيثما / أينما", "في أي مكان", ""],
+    "however": ["ومع ذلك / كيفما", "للمقابلة أو الطريقة", ""],
+    "therefore": ["لذلك / بالتالي", "تستنتج نتيجة", ""],
+    "thus": ["وهكذا / بالتالي", "نتيجة أو طريقة", ""],
+    "hence": ["ومن هنا / لذلك", "نتيجة منطقية", ""],
+    "consequently": ["وبالتالي / نتيجة لذلك", "تربط النتيجة بسببها", ""],
+    "nevertheless": ["ومع ذلك / رغم ذلك", "مقابلة رغم ما سبق", ""],
+    "nonetheless": ["ومع ذلك", "رغم ما سبق", ""],
+    "moreover": ["علاوة على ذلك", "إضافة معلومة مؤكدة", ""],
+    "furthermore": ["وفضلاً عن ذلك", "إضافة معلومة أخرى", ""],
+    "besides": ["إلى جانب ذلك / عدا", "إضافة أو استثناء", ""],
+    "instead": ["بدلاً من ذلك", "لالاستبدال", ""],
+    "otherwise": ["وإلا / بخلاف ذلك", "إن لم يحدث السابق", ""],
+    "meanwhile": ["في أثناء ذلك", "حدث متزامن مع آخر", ""],
+    "although": ["رغم أن / مع أن", "للمقابلة والتنازل", ""],
+    "though": ["رغم أن / مع ذلك", "للمقابلة", ""],
+    "unless": ["ما لم / إلا إذا", "شرط منفي", ""],
+    "until": ["حتى / إلى أن", "نهاية فترة زمنية", ""],
+    "while": ["بينما / أثناء", "زمن متزامن أو مقابلة", ""],
+    "whereas": ["بينما / في حين أن", "مقارنة بين حالتين", ""],
+    "whether": ["ما إذا / سواء", "اختيار بين احتمالين", ""],
+    "either": ["إما / أيّ منهما", "أحد بديلين", ""],
+    "neither": ["لا هذا ولا ذاك", "نفي البديلين", ""],
+    "both": ["كلاهما / كلا", "الاثنان معاً", ""],
+    "nor": ["ولا", "نفي إضافي", ""],
+    "not": ["ليس / لا", "أداة نفي", ""],
+    "no": ["لا / ليس", "للنفي أو الرفض", ""],
+    "yes": ["نعم", "موافقة", ""],
+    "very": ["جداً", "لتقوية الصفة أو الحال", ""],
+    "too": ["أيضاً / جداً", "إضافة أو درجة زائدة", ""],
+    "also": ["أيضاً", "إضافة", ""],
+    "only": ["فقط", "للحصر", ""],
+    "even": ["حتى / بل", "للتأكيد على المفاجأة", ""],
+    "just": ["للتو / فقط / عادل", "قرب الزمن أو الحصر أو العدل", ""],
+    "still": ["ما زال / لا يزال", "استمرار رغم التوقع", ""],
+    "already": ["بالفعل / من قبل", "حدث قبل الآن", ""],
+    "yet": ["بعد / حتى الآن / ومع ذلك", "في النفي والسؤال أو للمقابلة", ""],
+    "ever": ["أبداً / يوماً ما", "في أي وقت، وتأتي في السؤال والنفي غالباً", ""],
+    "never": ["أبداً / قط", "نفي في كل الأوقات", ""],
+    "always": ["دائماً", "في كل مرة", ""],
+    "often": ["غالباً / كثيراً ما", "تكرار عالٍ", ""],
+    "sometimes": ["أحياناً", "في بعض الأوقات", ""],
+    "rarely": ["نادراً", "قليل الحدوث", ""],
+    "usually": ["عادةً", "في الغالب", ""],
+    "now": ["الآن", "في الوقت الحاضر", ""],
+    "today": ["اليوم", "هذا اليوم", ""],
+    "yesterday": ["أمس", "اليوم السابق", ""],
+    "tomorrow": ["غداً", "اليوم التالي", ""],
+    "soon": ["قريباً / عما قريب", "بعد وقت قصير", ""],
+    "later": ["لاحقاً / أتأخر", "بعد غيره زمنياً", ""],
+    "early": ["مبكراً / مبكر", "قبل الوقت المعتاد", ""],
+    "late": ["متأخراً / متأخر / الراحل", "بعد الوقت أو متوفى", ""],
+    "again": ["مجدداً / مرة أخرى", "تكرار", ""],
+    "once": ["مرة واحدة / ذات مرة", "تكرار واحد أو ماضٍ", ""],
+    "twice": ["مرتين", "تكرار اثنين", ""],
+    "together": ["معاً", "مجتمعين", ""],
+    "alone": ["وحيداً / منفرداً", "بدون غيره", ""],
+    "apart": ["منفصلاً / بعيداً", "على مسافة أو منفصل", ""],
+    "aside": ["جانباً / على حدة", "بعيداً عن الطريق", ""],
+    "away": ["بعيداً", "في مكان آخر أو مبتعداً", ""],
+    "ahead": ["أمام / إلى الأمام", "في المقدمة أو مستقبلاً", ""],
+    "forth": ["إلى الأمام / خارجاً", "باتجاه الخارج", ""],
+    "i": ["أنا", "ضمير المتكلم المفرد", ""],
+    "you": ["أنت / أنتم", "ضمير المخاطب", ""],
+    "he": ["هو", "ضمير الغائب المذكر", ""],
+    "she": ["هي", "ضمير الغائبة", ""],
+    "it": ["هو / هي لغير العاقل", "ضمير لشيء أو حيوان أو حالة", ""],
+    "we": ["نحن", "ضمير المتكلمين", ""],
+    "they": ["هم / هن", "ضمير الغائبين", ""],
+    "me": ["إياي / لي", "مفعول به للمتكلم", ""],
+    "him": ["إياه / له", "مفعول به للمذكر", ""],
+    "her": ["إياها / لها / خاصتها", "مفعول أو ملكية للمؤنث", ""],
+    "us": ["إيانا / لنا", "مفعول به للمتكلمين", ""],
+    "them": ["إياهم / لهم", "مفعول به للغائبين", ""],
+    "my": ["خاصتي / لي", "صفة ملكية للمتكلم", ""],
+    "your": ["خاصتك / لك", "صفة ملكية للمخاطب", ""],
+    "his": ["خاصته / له", "ملكية المذكر", ""],
+    "its": ["خاصته لغير العاقل", "ملكية شيء", ""],
+    "our": ["خاصتنا / لنا", "ملكية المتكلمين", ""],
+    "their": ["خاصتهم / لهم", "ملكية الغائبين", ""],
+    "mine": ["ملكي / خاصتي", "ضمير ملكية للمتكلم", ""],
+    "yours": ["ملكك / خاصتك", "ضمير ملكية للمخاطب", ""],
+    "hers": ["ملكها / خاصتها", "ضمير ملكية للمؤنث", ""],
+    "ours": ["ملكنا / خاصتنا", "ضمير ملكية للمتكلمين", ""],
+    "theirs": ["ملكهم / خاصتهم", "ضمير ملكية للغائبين", ""],
+    "myself": ["نفسي / بنفسي", "ضمير انعكاسي للمتكلم", ""],
+    "yourself": ["نفسك / بنفسك", "ضمير انعكاسي للمخاطب المفرد", ""],
+    "himself": ["نفسه / بنفسه", "ضمير انعكاسي للمذكر", ""],
+    "herself": ["نفسها / بنفسها", "ضمير انعكاسي للمؤنث", ""],
+    "itself": ["نفسه لغير العاقل", "ضمير انعكاسي لشيء", ""],
+    "ourselves": ["أنفسنا / بأنفسنا", "ضمير انعكاسي للمتكلمين", ""],
+    "yourselves": ["أنفسكم / بأنفسكم", "ضمير انعكاسي للمخاطبين", ""],
+    "themselves": ["أنفسهم / بأنفسهم", "ضمير انعكاسي للغائبين", ""],
+    "someone": ["شخص ما", "شخص غير محدد", ""],
+    "somebody": ["شخص ما", "شخص غير محدد", ""],
+    "something": ["شيء ما", "شيء غير محدد", ""],
+    "anyone": ["أي شخص", "في السؤال والنفي غالباً", ""],
+    "anybody": ["أي شخص", "في السؤال والنفي غالباً", ""],
+    "anything": ["أي شيء", "في السؤال والنفي غالباً", ""],
+    "everyone": ["الجميع / كل شخص", "كل الناس", ""],
+    "everybody": ["الجميع", "كل الناس", ""],
+    "everything": ["كل شيء", "جميع الأشياء", ""],
+    "nobody": ["لا أحد", "نفي وجود شخص", ""],
+    "nothing": ["لا شيء", "نفي وجود شيء", ""],
+    "each": ["كل واحد", "يوزع الحكم على الأفراد", ""],
+    "every": ["كل", "يشمل جميع الأفراد", ""],
+    "all": ["الكل / جميع", "الشمول الكامل", ""],
+    "any": ["أيّ", "في النفي والسؤال غالباً", ""],
+    "some": ["بعض", "كمية أو عدد غير محدد", ""],
+    "none": ["لا شيء / لا أحد", "نفي كامل", ""],
+    "many": ["كثير (للمعدود)", "عدد كبير", ""],
+    "much": ["كثير (لغير المعدود)", "كمية كبيرة", ""],
+    "few": ["قليل / بضعة", "عدد صغير", ""],
+    "little": ["صغير / قليل", "حجم أو كمية قليلة", ""],
+    "several": ["عدة", "عدد أكثر من اثنين", ""],
+    "other": ["آخر / غير", "مختلف أو إضافي", ""],
+    "another": ["آخر / إضافي", "واحد آخر", ""],
+    "same": ["نفس / ذات", "غير مختلف", ""],
+    "such": ["مثل هذا / كهذا", "نوع مذكور", ""],
+    "own": ["خاص / يمتلك", "ملكية شخصية أو فعل التملك", ""],
+    "per": ["لكل / في كل", "معدل لكل وحدة", ""],
+    "via": ["عبر / بواسطة", "طريق أو وسيلة", ""],
+    "in": ["في / داخل", "احتواء أو مدة", ""],
+    "on": ["على / في يوم", "سطح أو يوم أو حالة تشغيل", ""],
+    "at": ["في / عند", "مكان أو وقت محدد", ""],
+    "to": ["إلى / لـ", "اتجاه أو هدف", ""],
+    "from": ["من", "مصدر أو بداية", ""],
+    "by": ["بواسطة / قرب / بحلول", "وسيلة أو فاعل أو موعد نهائي", ""],
+    "with": ["مع / بـ", "مصاحبة أو أداة", ""],
+    "for": ["لأجل / لمدة / مقابل", "هدف أو مدة أو بدل", ""],
+    "of": ["من / خاص بـ", "ملكية أو جزء أو نوع", ""],
+    "into": ["إلى داخل / إلى", "دخول أو تحول", ""],
+    "onto": ["على سطح / إلى فوق", "حركة نحو سطح", ""],
+    "upon": ["على / عند", "رسمية بمعنى on", ""],
+    "within": ["داخل / خلال", "داخل حد أو مدة", ""],
+    "without": ["بدون / دون", "غياب شيء", ""],
+    "between": ["بين", "بين اثنين غالباً", ""],
+    "among": ["بين / وسط", "وسط جماعة", ""],
+    "amongst": ["بين / وسط", "صيغة بريطانية رسمية", ""],
+    "against": ["ضد / مقابل", "معارضة أو ملاصقة", ""],
+    "along": ["على طول / معاً", "بامتداد طريق أو مصاحبة", ""],
+    "across": ["عبر / في الجانب الآخر", "عبور من جهة لأخرى", ""],
+    "through": ["خلال / عبر / بواسطة", "مرور داخل أو وسيلة", ""],
+    "throughout": ["طوال / في كل أنحاء", "شمول الزمن أو المكان", ""],
+    "during": ["أثناء / خلال", "في مدة حدث: during fetal development = أثناء تطور الجنين", ""],
+    "before": ["قبل", "تقدم في الزمن أو المكان", ""],
+    "after": ["بعد", "تأخر في الزمن", ""],
+    "above": ["فوق / أعلى من", "موضع أو مستوى أعلى", ""],
+    "below": ["تحت / أدنى من", "موضع أو مستوى أقل", ""],
+    "under": ["تحت / دون", "أسفل شيء أو أقل من حد", ""],
+    "over": ["فوق / أكثر من / انتهى", "علو أو تجاوز أو انتهاء", ""],
+    "behind": ["خلف / وراء", "في الخلف أو متأخر", ""],
+    "beyond": ["ما وراء / أبعد من", "تجاوز حد", ""],
+    "beside": ["بجانب", "قرباً من جانب", ""],
+    "near": ["قرب / قريب", "مسافة قصيرة", ""],
+    "far": ["بعيد / كثيراً", "مسافة أو درجة كبيرة", ""],
+    "around": ["حول / تقريباً", "محيط أو تقدير", ""],
+    "about": ["عن / حوالي", "موضوع أو تقريب", ""],
+    "off": ["عن / مطفأ / منفصل", "ابتعاد أو إيقاف تشغيل", ""],
+    "out": ["خارج", "خروج", ""],
+    "up": ["أعلى / إلى فوق", "اتجاه علوي", ""],
+    "down": ["أسفل / إلى تحت", "اتجاه سفلي", ""],
+    "inside": ["داخل / في الداخل", "ضمن حدود شيء", ""],
+    "outside": ["خارج / في الخارج", "خارج حدود شيء", ""],
+    "toward": ["نحو / إلى", "باتجاه شيء", ""],
+    "towards": ["نحو / إلى", "باتجاه شيء", ""],
+    "amid": ["وسط / بين", "محاطاً بشيء", ""],
+    "amidst": ["وسط / بين", "محاطاً بشيء", ""],
+    "beneath": ["تحت / أسفل", "في موضع أدنى", ""],
+    "concerning": ["فيما يتعلق بـ", "بخصوص موضوع", ""],
+    "despite": ["رغم / على الرغم من", "يتبعها اسم أو فعل بـ ing", ""],
+    "regarding": ["بخصوص", "فيما يتعلق بـ", ""],
+    "according": ["وفقاً / حسب", "تأتي غالباً according to", ""],
+    "owing": ["بسبب", "تأتي غالباً owing to", ""],
+    "prior": ["سابق / قبل", "متقدم زمنياً", ""],
+    "subsequent": ["لاحق", "تالٍ زمنياً", ""],
+    "following": ["التالي / الآتي", "يأتي بعد", ""],
+    "preceding": ["السابق", "الذي يأتي قبل", ""],
+    "like": ["مثل / يحب", "تشبيه أو إعجاب", ""],
+    "unlike": ["بخلاف / على عكس", "اختلاف عن شيء", ""],
+    "except": ["باستثناء / ما عدا", "استثناء من حكم", ""],
+    "plus": ["زائد / إضافة إلى", "جمع أو إضافة", ""],
+    "minus": ["ناقص / بدون", "طرح أو غياب", ""],
+    "is": ["يكون / هي / هو", "صيغة be للمفرد الغائب", ""],
+    "are": ["يكونون / أنت / نحن", "صيغة be للجمع والمخاطب", ""],
+    "am": ["أكون", "صيغة be مع I في الحاضر", ""],
+    "was": ["كان", "ماضي be للمفرد", ""],
+    "were": ["كانوا / كنتَ", "ماضي be للجمع والمخاطب", ""],
+    "be": ["يكون", "فعل الكينونة الأساسي", ""],
+    "been": ["كان / قد كان", "تصريف be الثالث", ""],
+    "being": ["كونه / كائن", "صيغة be مع ing", ""],
+    "has": ["يملك / لديه", "صيغة have للمفرد الغائب", ""],
+    "have": ["يملك / لديه / قد", "للتملك أو فعل مساعد للماضي التام", ""],
+    "had": ["كان لديه / قد كان", "ماضي have", ""],
+    "having": ["امتلاك / أثناء", "صيغة have مع ing", ""],
+    "do": ["يفعل / يقوم بـ", "فعل رئيسي أو مساعد للسؤال والنفي", ""],
+    "does": ["يفعل", "صيغة do للمفرد الغائب", ""],
+    "did": ["فعلَ", "ماضي do", ""],
+    "done": ["منجز / قد فعل", "تصريف do الثالث", ""],
+    "will": ["سوف / إرادة", "مستقبل أو عزم", ""],
+    "would": ["سوف كان / يود", "شرط أو طلب مهذب أو عادة ماضية", ""],
+    "can": ["يستطيع / يمكن", "قدرة أو إمكان أو إذن", ""],
+    "could": ["استطاع / يمكن أن", "ماضي can أو طلب مهذب واحتمال", ""],
+    "shall": ["سوف / هل", "مستقبل رسمي أو عرض", ""],
+    "should": ["ينبغي / يجب أن", "نصيحة أو توقع", ""],
+    "may": ["قد / يجوز", "احتمال أو إذن رسمي", ""],
+    "might": ["قد / ربما", "احتمال أضعف", ""],
+    "must": ["يجب / لا بد", "إلزام أو استنتاج مؤكد", ""],
+    "ought": ["ينبغي", "يأتي مع to بمعنى should", ""],
+    "need": ["يحتاج / حاجة", "فعل أو اسم للاحتياج", ""],
+    "one": ["واحد / المرء", "عدد أو ضمير عام", ""],
+    "two": ["اثنان", "العدد 2", ""],
+    "three": ["ثلاثة", "العدد 3", ""],
+    "four": ["أربعة", "العدد 4", ""],
+    "five": ["خمسة", "العدد 5", ""],
+    "six": ["ستة", "العدد 6", ""],
+    "seven": ["سبعة", "العدد 7", ""],
+    "eight": ["ثمانية", "العدد 8", ""],
+    "nine": ["تسعة", "العدد 9", ""],
+    "ten": ["عشرة", "العدد 10", ""],
+    "first": ["الأول", "الترتيب 1", ""],
+    "second": ["ثانية / الثاني", "وحدة زمن أو ترتيب", ""],
+    "third": ["الثالث", "الترتيب 3", ""],
+    "next": ["التالي / القادم", "يلي الحالي", ""],
+    "last": ["الأخير / الماضي / يدوم", "نهاية ترتيب أو زمن سابق", ""],
+    "previous": ["السابق", "قبل الحالي", ""],
+    "former": ["سابق", "قبل الحالي", ""],
+    "latter": ["الأخير من اثنين", "الثاني المذكور", ""],
+    "more": ["أكثر", "مقدار أكبر", ""],
+    "most": ["الأكثر / معظم", "أكبر مقدار أو غالبية", ""],
+    "less": ["أقل", "مقدار أصغر", ""],
+    "least": ["الأقل", "أصغر مقدار", ""],
+    "fewer": ["أقل عدداً", "عدد أصغر للمعدود", ""],
+    "better": ["أفضل / أحسن", "مقارنة good", ""],
+    "best": ["الأفضل", "أعلى درجة من good", ""],
+    "worse": ["أسوأ", "مقارنة bad", ""],
+    "worst": ["الأسوأ", "أدنى درجة من bad", ""],
+    "greater": ["أكبر", "مقارنة في الحجم أو القدر", ""],
+    "greatest": ["الأكبر", "أعلى قدر", ""],
+    "smaller": ["أصغر", "مقارنة حجم", ""],
+    "smallest": ["الأصغر", "أدنى حجم", ""],
+    "quite": ["تماماً / إلى حد كبير", "درجة ملحوظة", ""],
+    "rather": ["بل / بالأحرى / نوعاً ما", "تصحيح أو تفضيل أو درجة", ""],
+    "fairly": ["إلى حد ما / بعدل", "درجة متوسطة أو إنصاف", ""],
+    "really": ["حقاً / جداً", "تأكيد أو دهشة", ""],
+    "actually": ["في الواقع / فعلياً", "تصحيح انطباع", ""],
+    "probably": ["على الأرجح / غالباً", "احتمال عالٍ", ""],
+    "possibly": ["ربما / من الممكن", "احتمال ممكن", ""],
+    "perhaps": ["ربما / لعل", "احتمال غير مؤكد", ""],
+    "certainly": ["بالتأكيد / قطعاً", "يقين", ""],
+    "definitely": ["بالتأكيد / حتماً", "يقين قوي", ""],
+    "maybe": ["ربما", "احتمال", ""],
+    "almost": ["تقريباً / كاد", "قرب حدوث أو اكتمال", ""],
+    "nearly": ["تقريباً / على وشك", "قرب الاكتمال", ""],
+    "mainly": ["أساساً / غالباً", "الجزء الأكبر", ""],
+    "mostly": ["في الغالب / معظماً", "أكثره", ""],
+    "especially": ["خاصة / لا سيما", "تمييز بارز", ""],
+    "particularly": ["خصوصاً / بشكل خاص", "تمييز عن غيره", ""],
+    "generally": ["عموماً", "في معظم الحالات", ""],
+    "normally": ["عادة / طبيعياً", "في الظروف المعتادة", ""],
+    "specifically": ["تحديداً / خصوصاً", "تعيين دقيق", ""],
+    "namely": ["أي / وهو", "لتحديد المقصود بالاسم", ""],
+    "etc": ["إلى آخره", "اختصار etcetera", ""],
+    "long": ["طويل / لمدة طويلة", "صفة بحرف o: long = طويل، وليست رئة. مثال: a long bone = عظمة طويلة", "تنبيه: lung بحرف u هي الرئة، أما long بحرف o فهي طويل."],
+    "lung": ["رئة", "اسم بحرف u: lung = رئة، عضو التنفس وتبادل الغازات، وليست طويل", "تنبيه: long بحرف o هي طويل، أما lung بحرف u فهي الرئة."],
+    "belong": ["ينتمي / يخص", "انتماء أو ملكية", ""],
+    "spite": ["رغم", "تأتي in spite of = رغم", ""],
+    "due": ["مستحق / متوقع وصوله", "واجب دفع أو وصول", ""],
+    "front": ["مقدمة / أمام", "الجهة الأمامية", ""],
+    "order": ["ترتيب / أمر / طلب", "تنظيم أو توجيه أو شراء", ""],
+    "example": ["مثال", "نموذج يوضح قاعدة", ""],
+    "fact": ["حقيقة / واقع", "معلومة ثابتة", ""],
+    "course": ["مقرر / دورة / مسار", "سلسلة دروس أو اتجاه", ""],
+    "in spite of": ["رغم / على الرغم من", "يتبعها اسم", ""],
+    "according to": ["وفقاً لـ / حسب", "نقل عن مصدر", ""],
+    "owing to": ["بسبب / نظراً لـ", "رسمية لذكر السبب", ""],
+    "due to": ["بسبب / نتيجة لـ", "يذكر سبباً", ""],
+    "as soon as": ["بمجرد أن / حالما", "فور حدوث شيء", ""],
+    "as long as": ["طالما / ما دام", "شرط الاستمرار", ""],
+    "in front of": ["أمام", "في المقدمة", ""],
+    "out of": ["من / خارج / نفد منه", "مصدر أو خروج أو نفاد", ""],
+    "up to": ["حتى / يصل إلى", "حد أقصى أو مسؤولية", ""],
+    "at least": ["على الأقل", "الحد الأدنى", ""],
+    "at most": ["على الأكثر", "الحد الأقصى", ""],
+    "in order to": ["من أجل أن / لكي", "يذكر الهدف", ""],
+    "so that": ["حتى / لكي", "هدف أو نتيجة", ""],
+    "such as": ["مثل / كـ", "تقديم أمثلة", ""],
+    "for example": ["على سبيل المثال", "تقديم مثال", ""],
+    "in fact": ["في الواقع / بل", "تأكيد أو توضيح", ""],
+    "of course": ["بالطبع", "أمر بديهي", ""],
+    "belong to": ["ينتمي إلى / يخص", "ملكية أو انتماء", ""]
+  };
+  Object.keys(FUNCTIONAL).forEach(function (k) { if (!DICT[k]) DICT[k] = FUNCTIONAL[k]; });
   var MED_SUFFIX = /(itis|osis|ectomy|otomy|ostomy|algia|pathy|megaly|penia|cytosis|emia|aemia|uria|plegia|paresis|trophy|plasia|oma|gram|graphy|scopy|centesis)$/i;
   var GENERIC = { the:1, and:1, with:1, from:1, this:1, that:1, which:1, into:1, upon:1, each:1, other:1, more:1, most:1, such:1, than:1, then:1, when:1, where:1, while:1, about:1, between:1, through:1, during:1, before:1, after:1, above:1, below:1, under:1, over:1, figure:1, table:1, page:1, chapter:1, unit:1, lesson:1, note:1, notes:1, example:1, function:1, structure:1, system:1, part:1, parts:1, type:1, types:1, name:1, called:1, known:1, used:1, using:1, form:1, forms:1, formed:1, make:1, makes:1 };
 
@@ -168,6 +502,8 @@
     if (DICT[k]) return { term: k, ar: DICT[k][0], explain: DICT[k][1], clinical: DICT[k][2] || '', source: 'قاموس محلي — بدون نت' };
     var c = cacheGet(k);
     if (c) return { term: k, ar: c.ar || '', explain: c.explain || '', clinical: c.clinical || '', source: 'محفوظ عندك' + (c.by ? ' — من ' + c.by : '') };
+    var gh = ghLookup(k);
+    if (gh) return gh;
     /* Arabic -> English reverse lookup («كليــة» finds kidney):
        index rebuilt only when the dictionary grows (chunk merge). */
     if (/[\u0600-\u06FF]/.test(k)) {
@@ -210,6 +546,8 @@
         if (DICT[bases[bi]]) return { term: k, ar: DICT[bases[bi]][0], explain: DICT[bases[bi]][1],
           clinical: DICT[bases[bi]][2] || '',
           source: 'قاموس محلي — صيغة من «' + bases[bi] + '»، بدون نت' };
+        var ghb = ghLookup(bases[bi]);
+        if (ghb) { ghb.term = k; ghb.explain += ' — صيغة من «' + bases[bi] + '»'; return ghb; }
       }
     }
     /* Any phrase/sentence: offline sentence translation (below). */
@@ -265,6 +603,7 @@
     });
     return dict;
   }
+  var BUILD_V = (function () { try { var cs = document.currentScript; var m = cs && cs.src && cs.src.match(/[?&]v=([0-9.]+)/); return m ? m[1] : '10'; } catch (e) { return '10'; } })();
   var dataP = null, dataLoaded = false, dataComplete = false;
   function ensureData() {
     if (dataP) return dataP;
@@ -272,7 +611,7 @@
     dataP = Promise.all(CHUNKS.map(function (f) {
       return new Promise(function (res) {
         var sc = document.createElement('script');
-        sc.src = f + '?v=10'; sc.async = true;
+        sc.src = f + '?v=' + BUILD_V; sc.async = true;
         sc.onload = function () { res(); };
         sc.onerror = function () { failed++; res(); };
         document.head.appendChild(sc);
@@ -285,6 +624,66 @@
     });
     return dataP;
   }
+
+  /* ---------- GitHub ready dictionary (Fariss 2026-12-31 «فتش GitHub
+     بتلقاهن جاهزات»): 54,108 English->Arabic entries merged from
+     stkhat/langle @langle/en-ar + DanielGregorini/koreader-dicts en-ar
+     (both CC BY-SA 4.0; Wiktionary/kaikki + Arabic WordNet + Princeton
+     WordNet), Arabic senses + part of speech only, pronunciation stripped.
+     Sharded by first letter (apex-terms-gh-<letter>.js, ~1-100KB gz each):
+     only the needed letter downloads on first lookup, then it is cached
+     offline in the stable optional store. Existing APEX dictionary always
+     wins; GitHub entries are the fallback for any verb/word/anything. */
+  var GH = {};            // letter -> { term: [ar, pos] }
+  var ghPromises = {}, ghFailed = {};
+  var POS_AR = { noun: 'اسم', verb: 'فعل', adjective: 'صفة', adverb: 'ظرف',
+    preposition: 'حرف جر', conjunction: 'حرف عطف/ربط', pronoun: 'ضمير',
+    determiner: 'أداة تحديد', interjection: 'أداة تعجب', numeral: 'عدد',
+    'proper noun': 'اسم علم', proverb: 'مثل', article: 'أداة تعريف',
+    particle: 'أداة', prefix: 'بادئة', suffix: 'لاحقة', phrase: 'عبارة' };
+  function ghHit(term, entry, base) {
+    return { term: term, ar: entry[0],
+      explain: 'نوع الكلمة: ' + (POS_AR[entry[1]] || entry[1] || '—') +
+        (base ? ' — صيغة من «' + base + '»' : ''),
+      clinical: '',
+      source: 'قاموس GitHub الجاهز (langle + koreader-dicts، CC BY-SA) — بدون نت بعد أول تحميل لحرفها' };
+  }
+  function ghLookup(k) {
+    var letter = k.charAt(0);
+    var shard = GH[letter] || (window.ApexTermGh && window.ApexTermGh[letter]);
+    if (!shard) return null;
+    GH[letter] = shard;
+    if (shard[k]) return ghHit(k, shard[k], null);
+    return null;
+  }
+  function ensureShard(letter) {
+    if (!/^[a-z]$/.test(letter)) return Promise.resolve(true);
+    if (GH[letter] || (window.ApexTermGh && window.ApexTermGh[letter])) {
+      GH[letter] = GH[letter] || window.ApexTermGh[letter];
+      return Promise.resolve(true);
+    }
+    if (ghPromises[letter]) return ghPromises[letter];
+    ghPromises[letter] = new Promise(function (res) {
+      var sc = document.createElement('script');
+      sc.src = 'apex-terms-gh-' + letter + '.js?v=' + BUILD_V; sc.async = true;
+      sc.onload = function () {
+        if (window.ApexTermGh && window.ApexTermGh[letter]) { GH[letter] = window.ApexTermGh[letter]; delete ghFailed[letter]; res(true); }
+        else { ghFailed[letter] = 1; ghPromises[letter] = null; res(false); }
+      };
+      sc.onerror = function () { ghFailed[letter] = 1; ghPromises[letter] = null; res(false); };
+      document.head.appendChild(sc);
+    });
+    return ghPromises[letter];
+  }
+  function ensureShardsFor(text) {
+    var letters = {};
+    norm(text).split(' ').forEach(function (w) { if (/^[a-z]/.test(w)) letters[w.charAt(0)] = 1; });
+    return Promise.all(Object.keys(letters).map(ensureShard));
+  }
+  function ghIncompleteFor(text) {
+    return norm(text).split(' ').some(function (w) { return ghFailed[w.charAt(0)]; });
+  }
+
   /* Decode a compound term ONLY when known parts cover the whole word
      (optional prefix + root(s) + optional suffix, linking vowels and a
      final inflection disclosed, nothing unexplained). A root merely
@@ -458,17 +857,31 @@
     if (!term) return;
     var hit = lookup(term);
     if (hit) { renderHit(hit); return; }
-    if (!dataLoaded) {
-      var el = showCard('<h3>' + esc(term) + '</h3><div>جاري تحميل القاموس الشامل…</div>');
-      ensureData().then(function () {
+    if (!dataLoaded || !dataComplete || ghIncompleteFor(term) ||
+        norm(term).split(' ').some(function (w) { return /^[a-z]/.test(w) && !GH[w.charAt(0)] && !(window.ApexTermGh && window.ApexTermGh[w.charAt(0)]); })) {
+      showCard('<h3>' + esc(term) + '</h3><div>جاري تحميل القاموس الشامل…</div>');
+      Promise.all([ensureData(), ensureShardsFor(term)]).then(function () {
         var h2 = lookup(term) || decompose(term);
-        if (h2) renderHit(h2); else renderUnknown(term);
+        if (h2) { renderHit(h2); return; }
+        /* Honest failure (root of the «during» screenshot): a chunk/shard
+           that never arrived on Zain must NEVER be reported as «not in
+           the dictionary». Say it is still downloading and offer retry. */
+        if (!dataComplete || ghIncompleteFor(term)) renderIncomplete(term);
+        else renderUnknown(term);
       });
       return;
     }
     var dec = decompose(term);
     if (dec) { renderHit(dec); return; }
     renderUnknown(term);
+  }
+  function renderIncomplete(term) {
+    var el = showCard(
+      '<h3>' + esc(term) + '</h3>' +
+      '<div>القاموس الشامل لسه ما اكتمل تحميله على جهازك (النت بطيء)، فما بقدر أجزم إن الكلمة موجودة أو لا. الكلمات الوظيفية الأساسية شغالة فوراً بدون تحميل.</div>' +
+      '<div class="atl-row"><button type="button" class="atl-btn primary" data-act="retry">إعادة تحميل القاموس</button></div>'
+    );
+    el.querySelector('[data-act="retry"]').addEventListener('click', function () { openLens(term); });
   }
   function renderHit(hit) {
     var el = showCard(
@@ -712,7 +1125,7 @@
     var ctx = wordAt(e.clientX, e.clientY);
     if (!ctx) return;
     if (!dataLoaded) {
-      ensureData().then(function () {
+      Promise.all([ensureData(), ensureShard((ctx.toks[ctx.tap] || '').charAt(0))]).then(function () {
         for (var len = Math.min(4, ctx.toks.length); len >= 1; len--) {
           for (var start = Math.max(0, ctx.tap - len + 1); start <= Math.min(ctx.tap, ctx.toks.length - len); start++) {
             var phrase = ctx.toks.slice(start, start + len).join(' ');
@@ -740,5 +1153,5 @@
   });
 
   css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
-  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
+  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, ensureShard: ensureShard, ensureShardsFor: ensureShardsFor, ghLookup: ghLookup, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, functionalSize: Object.keys(FUNCTIONAL).length, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();
