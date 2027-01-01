@@ -837,9 +837,14 @@
     let audioUrl = null;
     const setAudio = (blob, label) => {
       lastAudioBlob = blob;
-      if (audioUrl) URL.revokeObjectURL(audioUrl);
-      audioUrl = URL.createObjectURL(blob);
-      audio.src = audioUrl; audio.hidden = false;
+      if (window.ApexPersistentAudio) {
+        window.ApexPersistentAudio.load({ id: 'apan-voice:' + Date.now(), title: 'ملاحظة صوتية', blob, autoplay: true });
+        audio.hidden = true;
+      } else {
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(blob);
+        audio.src = audioUrl; audio.hidden = false;
+      }
       status.textContent = label + ' (' + Math.max(1, Math.round(blob.size / 1024)) + 'KB) — سيُحفظ الصوت مع الملاحظة.';
     };
     const recBtn = h('button', { type: 'button', class: 'pri' }, '🎙️ ابدأ التسجيل');

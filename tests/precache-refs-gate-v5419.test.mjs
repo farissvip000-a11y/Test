@@ -25,6 +25,11 @@ if (/readdirSync\(join\(root, 'anatomy'\)\)\.filter\(\(f\) => f\.endsWith\('-lod
     genList.push('anatomy/' + f);
   }
 }
+// gen-precache also walks anatomy/hbd recursively (HBD_ALL); mirror it.
+if (/walkHbd\(join\(root, 'anatomy\/hbd'\)/.test(gen)) {
+  const walk = (dir, rel) => { for (const f of fs.readdirSync(dir).sort()) { const fp = dir + '/' + f, r = rel + '/' + f; if (fs.statSync(fp).isDirectory()) walk(fp, r); else genList.push(r); } };
+  walk(root + 'anatomy/hbd', 'anatomy/hbd');
+}
 const genSet = new Set(genList);
 assert.equal(genList.length, genSet.size,
   'duplicate entries in gen-precache lists: ' +

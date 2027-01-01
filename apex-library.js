@@ -308,7 +308,7 @@ async function rootView(root, params) {
       } },
       { icon: 'star', label: d.favorite ? t('unfavorite') : t('favorite'), run: async () => { await db.put('documents', { ...d, favorite: d.favorite ? 0 : 1 }); draw(); } },
       { icon: 'edit', label: t('rename'), run: async () => { const r = await formDialog({ title: t('rename'), fields: [{ name: 'name', label: t('name'), value: d.name, required: true }] }); if (r) { await db.update('documents', d.id, { name: r.name }); draw(); } } },
-      { icon: 'trash', label: t('delete'), danger: true, run: async () => { if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { await repo.deleteDocument(d.id); toast(t('deleted')); draw(); } } }
+      { icon: 'trash', label: t('delete'), danger: true, run: async () => { if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('doc:' + d.id); await repo.deleteDocument(d.id); toast(t('deleted')); draw(); } } }
     ]);
   }
   function subjectMenu(s, redraw, cnt) {
@@ -361,7 +361,7 @@ async function autoFolderView(root, key) {
         if (r) { await db.update('documents', d.id, { name: r.name }); draw(); }
       } },
       { icon: 'trash', label: t('delete'), danger: true, run: async () => {
-        if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { await repo.deleteDocument(d.id); toast(t('deleted')); draw(); }
+        if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('doc:' + d.id); await repo.deleteDocument(d.id); toast(t('deleted')); draw(); }
       } }
     ]); };
     out.append(g.length ? await docGrid(g, subjects, view, draw, menu) : emptyState(t('folder_empty'), 'empty-library'));
@@ -508,7 +508,7 @@ function selBar() {
         const items = await selFiles(); if (!items.length) return;
         if (!await confirmDialog(L(`مسح ${items.length} ملف محدد؟ يمكنك التراجع بعد المسح مباشرة.`, `Delete ${items.length} selected files? You can undo right after.`))) return;
         const backup = [];
-        for (const { d, blob } of items) { backup.push({ d, blob }); await repo.deleteDocument(d.id); }
+        for (const { d, blob } of items) { backup.push({ d, blob }); if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('doc:' + d.id); await repo.deleteDocument(d.id); }
         selExit(); if (SEL.redraw) SEL.redraw();
         selUndoBar(L(`تم مسح ${backup.length} ملف`, `Deleted ${backup.length} files`), async () => {
           for (const { d, blob } of backup) {
@@ -941,7 +941,7 @@ async function subjectView(root, subjectId, folderId) {
       { icon: 'edit', label: t('rename'), run: async () => { const r = await formDialog({ title: t('rename'), fields: [{ name: 'name', label: t('name'), value: d.name, required: true }] }); if (r) { await db.update('documents', d.id, { name: r.name }); draw(); } } },
       { icon: 'move', label: t('move'), run: async () => { const dest = await folderPicker(d.subjectId); if (dest) { await repo.moveDocument(d.id, dest); draw(); } } },
       { icon: 'image', label: t('custom_cover'), run: async () => { const f = await chooseCover(); if (f) { const id = await repo.saveBlob(f); await db.update('documents', d.id, { coverBlobId: id }); draw(); } } },
-      { icon: 'trash', label: t('delete'), danger: true, run: async () => { if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { await repo.deleteDocument(d.id); toast(t('deleted')); draw(); } } }
+      { icon: 'trash', label: t('delete'), danger: true, run: async () => { if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('doc:' + d.id); await repo.deleteDocument(d.id); toast(t('deleted')); draw(); } } }
     ]);
   }
   await draw();
@@ -3035,7 +3035,7 @@ async function viewDoc(root, id, params = {}) {
 
   const content = h('div', { class: 'card selectable' });
   const blob = await repo.getBlob(d.blobId);
-  const isAudioDoc = d.kind === 'audio' || (d.kind === 'other' && /\.(mp3|m4a|wav|aac|ogg|oga|opus|flac|amr|wma)$/i.test(d.fileName || d.name || ''));
+  const isAudioDoc = d.kind === 'audio' || (d.kind === 'other' && /\.(mp3|m4a|m4b|wav|aac|ogg|oga|opus|flac|amr|wma|3gp|caf|aiff|aif)$/i || (blob && /^audio\//.test(blob.type || '')).test(d.fileName || d.name || ''));
   if (blob && d.kind === 'other' && !isAudioDoc && await sniffVideo(blob)) { d.kind = 'video'; db.update('documents', id, { kind: 'video' }).catch(() => {}); }
   if (!blob) content.append(h('div', { class: 'banner err ds-state ds-state--error ds-state--compact', role: 'alert' }, t('file_missing')));
   else {
@@ -4700,6 +4700,10 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
   const orientSel = h('select', { class: 'input' }, ...[['auto', 'تلقائي — اكشف الاتجاه وصحّحه'], ['0', 'مستقيم 0°'], ['90', 'مدوّر 90°'], ['180', 'مقلوب 180°'], ['270', 'مدوّر 270°']].map(([v, l]) => h('option', { value: v }, l)));
   const layoutSel = h('select', { class: 'input' }, ...[['3', 'صفحة كاملة (تلقائي)'], ['4', 'عمود واحد'], ['6', 'كتلة نص / جدول'], ['11', 'نص متناثر (ملصقات ورسوم)']].map(([v, l]) => h('option', { value: v }, l)));
   const redoChk = h('input', { type: 'checkbox' });
+  const handChk = h('input', { type: 'checkbox' });
+  if (pack() && pack().handwritingPref && pack().handwritingPref()) handChk.checked = true;
+  handChk.addEventListener('change', () => { if (pack() && pack().setHandwritingPref) pack().setHandwritingPref(handChk.checked); });
+  const handNote = h('div', { class: 'small muted' }, pack() ? (pack().handwritingNote || '') : '');
   const status = h('div', { class: 'small muted', role: 'status' }, 'فحص حزمة OCR الأوفلاين…');
   const out = h('textarea', { rows: 10, placeholder: t('ocr_result_ph'), style: { width: '100%', direction: 'auto' } });
   const bar = h('progress', { max: 100, value: 0, style: { width: '100%', display: 'none' } });
@@ -4873,10 +4877,17 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
           }
           fracs.set(n, 0.05); setBar('تحسين الصورة والقراءة السريعة');
           const canvas = await getCanvas(n);
-          const pageWork = ocrSmart(worker, canvas, {
-            manual: orientSel.value, isCancelled: () => cancelled,
-            onProgress: (f, label) => { fracs.set(n, Math.max(0.05, f)); setBar(label); },
-          });
+          const hwAngle = handChk.checked && orientSel.value !== 'auto' ? Number(orientSel.value) : 0;
+          const pageWork = handChk.checked && P.recognizeHandwriting
+            ? P.recognizeHandwriting(worker, hwAngle ? ocrTurn(canvas, hwAngle) : canvas, {
+                isCancelled: () => cancelled,
+                onProgress: (f, label) => { fracs.set(n, Math.max(0.05, f)); setBar(label); },
+                restoreParams: { preserve_interword_spaces: '1', tessedit_pageseg_mode: layoutSel.value, thresholding_method: '0', user_defined_dpi: '300' },
+              }).then((r) => hwAngle ? { ...r, angle: hwAngle, words: r.words.map((w) => ({ ...w, x: P3 ? P3.rotateBoxBack(w.x, hwAngle) : w.x, a: hwAngle })) } : r)
+            : ocrSmart(worker, canvas, {
+                manual: orientSel.value, isCancelled: () => cancelled,
+                onProgress: (f, label) => { fracs.set(n, Math.max(0.05, f)); setBar(label); },
+              });
           let { words, text: txt, angle, confidence, lowWords } = await raceCancel(pageWork, 240000, 'timeout');
           fracs.delete(n);
           // PPTX: native slide text is exact — merge it ahead of image OCR.
@@ -4960,6 +4971,7 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
       rangeRow,
       h('div', { class: 'field' }, h('label', null, 'اتجاه الصفحة'), orientSel),
       h('div', { class: 'field' }, h('label', null, 'تخطيط النص'), layoutSel),
+      h('label', { class: 'small', style: { display: 'flex', gap: '6px', alignItems: 'center' } }, handChk, pack() ? (pack().handwritingLabel || '✍️ خط يد') : '✍️ خط يد'), handNote,
       h('label', { class: 'small', style: { display: 'flex', gap: '6px', alignItems: 'center' } }, redoChk, 'إعادة قراءة الصفحات المحفوظة (بدونها يستأنف من محل ما وقف)'),
       out, spellHost),
     actions: [
@@ -6668,7 +6680,7 @@ async function deleteLecture(l, rs, done) {
   try {
     for (const r of rs) { if (r.blobId) await db.remove('blobs', r.blobId).catch(() => {}); for (let i = 0; i < (r.chunks || 0); i++) await db.remove('blobs', `rc_${r.id}_c${i}`).catch(() => {}); await db.remove('recordings', r.id); }
     await db.remove('lectures', l.id);
-    if (alsoDocs) { if (!await confirmDialog(L('تأكيد أخير: حذف الملفات الأصلية من المكتبة نهائياً؟', 'Final confirmation: permanently delete the original files from the library?'))) { toast(L('حُذفت المحاضرة فقط.', 'Only the lecture was deleted.')); } else for (const d of ids) await repo.deleteDocument(d); }
+    if (alsoDocs) { if (!await confirmDialog(L('تأكيد أخير: حذف الملفات الأصلية من المكتبة نهائياً؟', 'Final confirmation: permanently delete the original files from the library?'))) { toast(L('حُذفت المحاضرة فقط.', 'Only the lecture was deleted.')); } else for (const d of ids) { if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('doc:' + d); await repo.deleteDocument(d); } }
     toast(L('تم الحذف.', 'Deleted.'), 'ok');
   } catch (e) { toast(String(e.message || e), 'err'); showErr(e); }
   done && done();
