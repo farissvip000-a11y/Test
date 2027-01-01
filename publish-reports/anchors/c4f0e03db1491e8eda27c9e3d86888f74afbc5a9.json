@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "c4f0e03db1491e8eda27c9e3d86888f74afbc5a9",
+ "zolai_report_path": "outbox/report-10-tap-word-sentence-lens-20270101-3-2027-01-01.md",
+ "report_committed_at": "2027-01-01T06:16:49Z",
+ "report_content_sha": "091102bc62c58a07bafc2ff642979ee550e71160d36ae1c5bf21e5c5731666f2",
+ "report_blob_sha": "d8c325f3a3a2a6655e913e9acc5562f066cfcda9",
+ "gate_checked_at": "2027-01-01T08:16:52.238706+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
