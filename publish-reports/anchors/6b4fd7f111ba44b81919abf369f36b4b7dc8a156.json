@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "6b4fd7f111ba44b81919abf369f36b4b7dc8a156",
+ "zolai_report_path": "outbox/report-10-anatomy-names-video-20270101-9-2027-01-01.md",
+ "report_committed_at": "2027-01-01T07:04:45Z",
+ "report_content_sha": "b4af940fb2a11bc72ebae4c2cf74cccd391bb748df57a67349b655203e563a4d",
+ "report_blob_sha": "9d50daf60b6bd38d750cd13461397a51b483ea7d",
+ "gate_checked_at": "2027-01-01T09:04:48.954547+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
