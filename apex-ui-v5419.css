@@ -720,3 +720,48 @@ body:not(.anatomy-route) .btn.secondary,body:not(.anatomy-route) .btn.ghost{box-
   body:not(.anatomy-route) .card{padding:18px}
   body:not(.anatomy-route) .hero{padding:20px}
 }
+
+/* ---------- 27) Magic UI components (Fariss 2027-01-01, Instagram
+   reel DhVn8MOJDdI: Magic UI 150+ copy-paste components/effects —
+   buttons, cards, animated backgrounds, text effects, free/open).
+   Implemented as calm CSS-only equivalents of the components visible
+   in the reel thumbnail (Dot Pattern, Aurora Text, Border/Shine
+   Beam, Magic Card, Animated List, Number Ticker stat), tuned for a
+   medical student: no neon, no loud motion, no JS library import
+   (React/Tailwind would bloat the shell and break offline), anatomy
+   stage and video/PDF viewers excluded, reduced-motion respected. */
+body:not(.anatomy-route) .hero{position:relative;overflow:hidden;isolation:isolate}
+body:not(.anatomy-route) .hero::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle at 18% 12%,rgba(255,255,255,.16) 1.2px,transparent 1.3px) 0 0/22px 22px,
+    linear-gradient(120deg,rgba(96,165,250,.20),rgba(45,212,191,.10) 45%,rgba(167,139,250,.16));
+  background-size:22px 22px,220% 220%;animation:apex-aurora 14s ease-in-out infinite alternate}
+body:not(.anatomy-route) .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  padding:1px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  background-size:240% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;animation:apex-shine-beam 7s linear infinite}
+@keyframes apex-aurora{from{background-position:0 0,0% 50%}to{background-position:0 0,100% 50%}}
+@keyframes apex-shine-beam{from{background-position:120% 0}to{background-position:-120% 0}}
+body:not(.anatomy-route) .hero h1{background:linear-gradient(100deg,#fff 35%,#bfdbfe 55%,#99f6e4 75%,#fff 95%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:apex-aurora-text 9s ease-in-out infinite alternate}
+@keyframes apex-aurora-text{from{background-position:0% 50%}to{background-position:100% 50%}}
+body:not(.anatomy-route) .btn.primary,body:not(.anatomy-route) .btn.pri{position:relative;overflow:hidden}
+body:not(.anatomy-route) .btn.primary::after,body:not(.anatomy-route) .btn.pri::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);
+  transform:translateX(130%);transition:transform .7s ease}
+body:not(.anatomy-route) .btn.primary:hover::after,body:not(.anatomy-route) .btn.primary:focus-visible::after,
+body:not(.anatomy-route) .btn.pri:hover::after,body:not(.anatomy-route) .btn.pri:focus-visible::after{transform:translateX(-130%)}
+body:not(.anatomy-route) .card{background-image:radial-gradient(420px 180px at 85% -40px,color-mix(in srgb,var(--accent,#2563eb) 7%,transparent),transparent 70%)}
+body:not(.anatomy-route) .list-item{animation:apex-list-in .45s ease both}
+body:not(.anatomy-route) .list-item:nth-child(2){animation-delay:.05s}
+body:not(.anatomy-route) .list-item:nth-child(3){animation-delay:.1s}
+body:not(.anatomy-route) .list-item:nth-child(4){animation-delay:.15s}
+body:not(.anatomy-route) .list-item:nth-child(5){animation-delay:.2s}
+@keyframes apex-list-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+body:not(.anatomy-route) .stat b{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+@media (prefers-reduced-motion:reduce){
+  body:not(.anatomy-route) .hero::before,body:not(.anatomy-route) .hero::after,
+  body:not(.anatomy-route) .hero h1,body:not(.anatomy-route) .list-item{animation:none}
+  body:not(.anatomy-route) .btn.primary::after,body:not(.anatomy-route) .btn.pri::after{display:none}
+}
