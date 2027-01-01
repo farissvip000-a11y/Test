@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "e99e1debda9c5afda6a40b360c95864f237e434a1e60b4a09b91ee7f8d038655",
+  "h": "1c9c7ac320d704b1132065cc388d87613cf43acace8ccabb6f136408ed59e090",
   "s": 145462,
   "gz": 43183,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "700bbc54fe6ec36cdf0e9e8715f6641fd70b42b31abf410a461538ebc91a8204",
+  "h": "d3a3c15e1438721a28756c06e7ad4615e46767929b52022bba094c60e4748d4a",
   "s": 42,
   "gz": 59,
   "g": "shell"
