@@ -7,11 +7,11 @@
  "gate_checked_at": "2027-01-01T20:30:43.046790+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20270101.28",
- "base_commit": "b56bdc6856e3c076ee3397035a786f7fa8b5c9a4",
+ "base_commit": "602dff59409bfc5388de684d7ad24e21610f77da",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "10.20270101.26"
+  "main_sw_version": "10.20270101.28"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,9 +19,22 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "10.20270101.26"
+  "main_sw_version": "10.20270101.28"
  },
- "deleted_files": [],
+ "deleted_files": [
+  "apex-ideas-batch1.js",
+  "apex-ideas-batch2.js",
+  "apex-ideas-batch3.js",
+  "tests/bergamot-fast-v10.test.mjs",
+  "tests/ideas-batch1-v10.test.mjs",
+  "tests/ideas-batch2-e2e.mjs",
+  "tests/ideas-batch2-v10.test.mjs",
+  "tests/ideas-batch3-e2e.mjs",
+  "tests/ideas-batch3-shots.mjs",
+  "tests/ideas-batch3-v10.test.mjs",
+  "tests/magic-ui-v10.test.mjs",
+  "tests/whitespace-design-v10.test.mjs"
+ ],
  "tests": {
   "summary": "see zolai report",
   "report_path": "outbox/report-10-apexx-to-test-20270101-28-2027-01-01.md"

@@ -4384,8 +4384,8 @@ async function convertHighlight(kind, hl, doc, onDone = () => {}) {
   }
 }
 
-try { window.__apexConvertHighlight = convertHighlight; } catch (e) {} // idea 61 one-tap
 };
+
 __d['js/features/library/pdf-viewer.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'mountPdfViewer',{enumerable:true,get:()=>mountPdfViewer});
 Object.defineProperty(exports,'makeInk',{enumerable:true,get:()=>makeInk});

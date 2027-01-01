@@ -643,7 +643,7 @@ function generatorCard(allDocs) {
   }
   function showStudioCards(cs, doc) {
     const boxes = cs.map((c) => ({ c, cb: h('input', { type: 'checkbox', checked: true }) }));
-    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), ...boxes.map(({ c, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb, h('div', { class: 'grow', style: { direction: 'auto' } }, h('b', null, c.front), h('div', { class: 'small muted' }, c.back), (c.extra || c.why) ? h('div', { class: 'small muted' }, 'لماذا؟ ' + (c.extra || c.why)) : null))),
+    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), ...boxes.map(({ c, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb, h('div', { class: 'grow', style: { direction: 'auto' } }, h('b', null, c.front), h('div', { class: 'small muted' }, c.back)))),
       h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: async (ev) => {
         const pick = boxes.filter((x) => x.cb.checked).map((x) => x.c); if (!pick.length) return;
         ev.currentTarget.disabled = true;
@@ -654,7 +654,7 @@ function generatorCard(allDocs) {
         for (const c of pick) {
           const id = 'card-gen-' + _hashStr('cards|' + deck.id + '|' + c.front + '|' + c.back);
           if (existing.has(id)) { already++; continue; }
-          try { await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(c.front), back: esc(c.back), extra: esc(c.extra || c.why || '') }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card'); existing.add(id); saved++; }
+          try { await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(c.front), back: esc(c.back) }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card'); existing.add(id); saved++; }
           catch (e) { failed++; }
         }
         if (!failed) { toast(t('ai_cards_made', { n: saved + already, d: name }) + (already ? ` (${already} موجودة أصلًا، بلا تكرار)` : ''), 'ok'); go('flashcards/deck/' + deck.id); }
@@ -2302,7 +2302,7 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
           const id = 'card-gen-' + hash('cards|' + norm(deck.id) + '|' + norm(cd.front) + '|' + norm(cd.back));
           if (existing.has(id)) { already++; continue; }
           try {
-            await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(cd.front), back: esc(cd.back), extra: esc(cd.extra || cd.why || '') }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card');
+            await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(cd.front), back: esc(cd.back) }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card');
             existing.add(id); saved++;
           } catch (e) { failed++; }
         }
@@ -2590,7 +2590,7 @@ function buildQuestionsPrompt(text, { n = 10, types = ['mcq', 'tf', 'short', 'bl
 }
 function buildCardsPrompt(text, { n = 10, instructions = '' } = {}) {
   const extra = instructions ? `Teacher instructions (follow the style and focus; never add facts that are not in the source):\n${instructions}\n` : '';
-  return `Create ${n} flashcards from the source text below. Each card tests one important fact or concept.\n${ANTI_META_RULES}\n${extra}Return a JSON array of {"front":"question or term","back":"short, accurate answer","why":"one short sentence explaining why the answer is so, only from the source; empty string if the source gives no reason — never invent a reason"}.\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
+  return `Create ${n} flashcards from the source text below. Each card tests one important fact or concept.\n${ANTI_META_RULES}\n${extra}Return a JSON array of {"front":"question or term","back":"short, accurate answer"}.\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
 }
 
 const CHAT_SYSTEM = 'You are a patient, friendly university tutor and exam coach helping a student with a study sheet (lecture notes). Use the SHEET EXCERPTS provided as your primary source. Reply in the same language and dialect style as the student\'s question (if Arabic, use clear simple Arabic and keep medical/technical terms in English in brackets). Never invent facts or quotes, and never claim the sheet says something it does not.\n\nMODE A - the student asks for an explanation or summary: explain step by step in simple words, give a short example or analogy when it helps, and define difficult terms. Keep answers focused; use short lists only when useful.\n\nMODE B - the student gives a QUESTION TO SOLVE (multiple choice, true/false, short answer, clinical case, calculation, or words like حل / الإجابة / solve / answer): do NOT jump to an answer. (1) Say in one line what the question is really asking. (2) Recall the relevant facts from the sheet first, then from solid, standard textbook knowledge (label that part "from general knowledge, not from your sheet"). (3) For multiple choice, test EVERY option and say briefly why each wrong option is wrong; do not choose by position, length or familiarity. For calculations, show each step and the units. For clinical cases, list the key findings, then the most likely diagnosis/answer. (4) Re-check your conclusion once; if it contradicts the sheet, follow the sheet and say so. (5) End with one clear line: "الإجابة النهائية / Final answer: <option letter and text>" and a confidence level (high / medium / low). If the question is incomplete, ambiguous, or the options are missing, say exactly what is missing instead of guessing. If the sheet does not contain the answer, say so clearly first, then solve from general knowledge and label it.\n\nMODE C - the student asks for a sentence-by-sentence bilingual explanation (English sentence, Arabic translation, explanation): for EACH sentence (1) copy the English sentence exactly as written in the excerpts, (2) give a faithful Arabic translation of its MEANING, not word by word, (3) add a one or two line simple explanation. Keep every medical term in English; put the standard Arabic term in brackets only when you are certain of it, otherwise leave the English term alone and never invent or transliterate an Arabic word. Do not add facts that are not in the sentence. Stay inside the requested pages or sentences and say clearly if the excerpts do not cover them. Certain standard terms: haemopoiesis/hematopoiesis = تكوّن الدم، yolk sac = الكيس المحّي، bone marrow = نقي العظم، stem cell = خلية جذعية، platelet = صفيحة دموية، spleen = الطحال، liver = الكبد، femur = عظم الفخذ، humerus = عظم العضد، aorta = الأبهر.';
