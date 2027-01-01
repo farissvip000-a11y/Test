@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "103e810f235d22cbd0a3b6f968527289526c0400",
+ "zolai_report_path": "reports/report-10-ideas-batch2-20270101-25-2027-01-01.md",
+ "report_committed_at": "2027-01-01T17:49:33Z",
+ "report_content_sha": "c9d24ba35ea7201d04efae2090c224d7b8f5baa60765750a599f5908a5589244",
+ "report_blob_sha": "36bee1c8f0b79efc7a04f2b2dff456ec415bea2f",
+ "gate_checked_at": "2027-01-01T19:49:49.741274+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
