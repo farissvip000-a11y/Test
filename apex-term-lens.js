@@ -1115,6 +1115,7 @@
       '</div><div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
+    if (window.ApexBergamot && hit.term.indexOf(' ') > -1) window.ApexBergamot.mount(el, hit.term);
     el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
       var btn = e.currentTarget; btn.disabled = true;
       makeCard(hit).then(function (r) {
