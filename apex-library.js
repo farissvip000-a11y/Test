@@ -3382,6 +3382,20 @@ function ensureStyle() {
     .vp-chip{flex:1;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;min-height:34px;font:inherit;font-size:.82rem;cursor:pointer}
     .vp-chip:hover,.vp-chip.on{background:rgba(96,165,250,.45)}
     @media (max-width:600px){.vp-vol,.vp-mute{display:none}.vp-stage{min-height:160px}}
+    /* Fariss 2027-01-01 video screenshot: buttons + bar crowded over the
+       video — three extra tool rows (link/notes, silence/translate,
+       pen/marker/eraser) stacked at the bottom covering the lecture.
+       Now every module's tool buttons share ONE compact nowrap row
+       inside the controls (scrolls sideways if needed), chips are
+       smaller/dark/uniform, and the volume slider (mute stays) hides
+       on tablet widths so the main bar breathes. No feature removed. */
+    .vp-tools-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;align-items:center;padding:6px 2px 2px;scrollbar-width:none}
+    .vp-tools-row::-webkit-scrollbar{display:none}
+    .vp-tools-row>.apex-vl-row2,.vp-tools-row>.apv-row,.vp-tools-row>#apex-ink-bar{display:contents}
+    .vp-tools-row button{flex:0 0 auto;min-height:38px!important;padding:5px 10px!important;font-size:13.5px!important;border-radius:10px!important}
+    .vp-tools-row #apex-ink-bar button,.vp-controls #apex-ink-bar button{background:rgba(10,15,30,.55);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
+    .vp-tools-row .apv-status{flex:1 1 auto;min-width:140px}
+    @media (max-width:1180px){.vp-vol{display:none}}
   `;
   document.head.append(s);
 }

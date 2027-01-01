@@ -30,7 +30,33 @@
   var downloading = null, translatorP = null;
 
   function mb(n) { return (n / 1048576).toFixed(1); }
-  function isDone() { try { return localStorage.getItem(DONE_KEY) === '1'; } catch (e) { return false; } }
+  /* Fariss 2027-01-01 screenshot: «تعذّرت ترجمة Mozilla: ملف النموذج
+     غير موجود» although he had downloaded it. Root: the service
+     worker's activate cleanup deleted every apex-* cache not in its
+     keep set, and this model cache was not in it — every app update
+     wiped the downloaded model while the localStorage done-flag
+     survived, so isDone() claimed ready and translate dead-ended.
+     Fixed in the SW keep set; here the flag is never trusted alone:
+     the actual files are verified, and if any are missing the flag
+     is cleared and the one-press button returns to complete only
+     the missing bytes (saved parts/files are never re-downloaded). */
+  var verified = null; /* null=unknown, true=all files present, false=missing */
+  var missingBytes = 0;
+  function flagDone() { try { return localStorage.getItem(DONE_KEY) === '1'; } catch (e) { return false; } }
+  function isDone() { return flagDone() && verified !== false; }
+  async function verifyPresent() {
+    try {
+      var cache = await caches.open(CACHE), missing = 0;
+      for (var i = 0; i < FILES.length; i++) {
+        var f = FILES[i], hit = await cache.match(f.key);
+        if (!hit || (await hit.clone().arrayBuffer()).byteLength !== f.size) missing += f.size;
+      }
+      missingBytes = missing;
+      verified = missing === 0;
+      if (!verified && flagDone()) { try { localStorage.removeItem(DONE_KEY); } catch (e) {} }
+      return verified;
+    } catch (e) { return verified === true; }
+  }
 
   function sha256(buf) {
     return crypto.subtle.digest('SHA-256', buf).then(function (h) {
@@ -156,6 +182,7 @@
         await cache.put(f2.key, new Response(buf, { headers: { 'Content-Type': f2.type || 'application/octet-stream' } }));
         for (var e2 = 0; e2 < partCount(f2); e2++) await cache.delete(partKey(f2, e2));
       }
+      verified = true; missingBytes = 0;
       try { localStorage.setItem(DONE_KEY, '1'); } catch (e) {}
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       return true;
@@ -212,7 +239,10 @@
   }
 
   function translate(text) {
-    return getTranslator().then(function (t) {
+    return verifyPresent().then(function (ok) {
+      if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
+      return getTranslator();
+    }).then(function (t) {
       return t.translate({ from: 'en', to: 'ar', text: String(text || ''), html: false });
     }).then(function (r) { return r.target.text; });
   }
@@ -222,10 +252,14 @@
      the WASM/model load then. Idle-scheduled, never blocks boot, and
      only when already downloaded — nothing is fetched here. */
   function warmup() {
-    if (!isDone()) return Promise.resolve(false);
-    return getTranslator().then(function () { return true; }).catch(function () { return false; });
+    if (!flagDone()) return Promise.resolve(false);
+    return verifyPresent().then(function (ok) {
+      if (!ok) return false;
+      return getTranslator().then(function () { return true; });
+    }).catch(function () { return false; });
   }
-  if (isDone()) {
+  if (flagDone()) {
+    verifyPresent();
     var scheduleWarm = function () {
       if (window.requestIdleCallback) window.requestIdleCallback(function () { warmup(); }, { timeout: 8000 });
       else setTimeout(warmup, 3000);
@@ -257,7 +291,9 @@
     function label() {
       btn.textContent = isDone()
         ? '🌐 Mozilla يترجم فوراً (أوفلاين)'
-        : '⬇️ تحميل نموذج Mozilla مرة واحدة (' + mb(TOTAL) + 'MB)';
+        : (verified === false && missingBytes > 0 && missingBytes < TOTAL)
+          ? '⬇️ إكمال تحميل نموذج Mozilla (الناقص ' + mb(missingBytes) + 'MB فقط)'
+          : '⬇️ تحميل نموذج Mozilla مرة واحدة (' + mb(TOTAL) + 'MB)';
     }
     label();
     var run = function () {
@@ -273,11 +309,24 @@
         btn.disabled = false;
       }).catch(function (err) {
         msg.textContent = 'تعذّرت ترجمة Mozilla: ' + (err && err.message || err) + ' — ترجمة القاموس فوق شغالة.';
+        label();
         btn.disabled = false;
       });
     };
-    /* Model already on device: translate NOW, no press needed. */
-    if (isDone()) { run(); }
+    /* Model already on device: translate NOW, no press needed — but
+       verify the files are really there first (an old update could
+       have wiped them while the flag survived). Missing files turn
+       the button back into one-press completion of the missing
+       bytes only, with the cause stated honestly. */
+    var wasFlag = flagDone();
+    verifyPresent().then(function (ok) {
+      label();
+      if (!ok && wasFlag) {
+        msg.hidden = false;
+        msg.textContent = 'النموذج كان منزّل على جهازك، لكن تحديثاً سابقاً مسح ملفاته بالغلط. اضغط زر التحميل مرة واحدة ويكمل الناقص فقط — وبعد الإصلاح ده التحديثات ما حتمسحه تاني.';
+      }
+      if (isDone()) { run(); }
+    });
     btn.addEventListener('click', function () {
       if (isDone()) { run(); return; }
       btn.disabled = true; msg.hidden = true;
@@ -302,5 +351,6 @@
   }
 
   window.ApexBergamot = { mount: mount, download: download, translate: translate,
-                          isDone: isDone, warmup: warmup, totalBytes: TOTAL };
+                          isDone: isDone, warmup: warmup, verifyPresent: verifyPresent,
+                          totalBytes: TOTAL };
 })();

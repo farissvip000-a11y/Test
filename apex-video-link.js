@@ -301,6 +301,10 @@
     video = v; videoId = id;
     const controls = v.closest('.vp-stage') ? v.closest('.vp-stage').querySelector('.vp-controls') : null;
     if (!controls) return;
+    /* Fariss 2027-01-01: one shared compact tools row for every
+       module instead of stacked rows covering the video. */
+    let tools = controls.querySelector('.vp-tools-row');
+    if (!tools) { tools = document.createElement('div'); tools.className = 'vp-tools-row'; controls.appendChild(tools); }
     let row = controls.querySelector('.apex-vl-row2');
     if (!row) {
       row = document.createElement('div');
@@ -317,8 +321,8 @@
         else if (b.dataset.vl === 'recall') recall();
         else { editId = null; strokes = []; if (video && !video.paused) video.pause(); openNotes(true); }
       });
-      controls.appendChild(row);
-    }
+      tools.appendChild(row);
+    } else if (row.parentElement !== tools) tools.appendChild(row);
     btnRow = row; paintButtons();
     const link = linkOf();
     if (link && link.auto && autoOpenedFor !== id && window.ApexSplit && !window.ApexSplit.isOpen()) {

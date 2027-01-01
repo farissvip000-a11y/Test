@@ -210,6 +210,13 @@
       const host = t.closest('.vp-stage, .pdf-viewer, .ppt-viewer, .reader, [class*="player"], [class*="reader"]') || document;
       dock = host.querySelector('.vp-controls, .pdf-toolbar, .ppt-toolbar, .reader-toolbar, [class*="toolbar"]');
     }
+    /* Fariss 2027-01-01: in the video player the pen buttons join the
+       one shared compact tools row instead of their own stacked row. */
+    if (dock && dock.classList && dock.classList.contains('vp-controls')) {
+      let toolsRow = dock.querySelector('.vp-tools-row');
+      if (!toolsRow) { toolsRow = document.createElement('div'); toolsRow.className = 'vp-tools-row'; dock.appendChild(toolsRow); }
+      dock = toolsRow;
+    }
     if (dock && bar.parentElement !== dock) dock.appendChild(bar);
     bar.classList.toggle('on', !!dock || paper);
     if (!dock && !paper && mode !== 'off') { mode='off'; tools.classList.remove('on'); cv.classList.remove('act'); }

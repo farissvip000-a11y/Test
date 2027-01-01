@@ -773,7 +773,7 @@
     }
     if (v === video && id === videoId && row && row.isConnected) {
       var ctl = stage && stage.querySelector('.vp-controls');
-      if (ctl && row.parentElement !== ctl) ctl.appendChild(row); // controls appeared late
+      if (ctl) { var tr1 = ctl.querySelector('.vp-tools-row'); if (!tr1) { tr1 = document.createElement('div'); tr1.className = 'vp-tools-row'; ctl.appendChild(tr1); } if (row.parentElement !== tr1) tr1.appendChild(row); } // shared compact tools row
       if (tr.open && bar && stage && document.fullscreenElement !== stage &&
           bar.previousElementSibling !== stage) placeBar(); // stage moved (split): bar follows
       return;
@@ -788,7 +788,7 @@
     if (!stage) return;
     var controls = stage.querySelector('.vp-controls');
     if (!row) buildRow();
-    if (controls) { if (row.parentElement !== controls) controls.appendChild(row); }
+    if (controls) { var tr2 = controls.querySelector('.vp-tools-row'); if (!tr2) { tr2 = document.createElement('div'); tr2.className = 'vp-tools-row'; controls.appendChild(tr2); } if (row.parentElement !== tr2) tr2.appendChild(row); }
     else if (row.parentElement !== stage) stage.appendChild(row);
     if (!chip) { chip = document.createElement('div'); chip.id = 'apv-chip'; }
     if (chip.parentElement !== stage) stage.appendChild(chip);
