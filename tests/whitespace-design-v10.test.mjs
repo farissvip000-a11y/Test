@@ -5,7 +5,7 @@
 // stage excluded (model keeps maximal area), touch never shrinks.
 import { readFileSync } from 'node:fs';
 const css = readFileSync(new URL('../apex-ui-v5419.css', import.meta.url), 'utf8');
-const sec = css.slice(css.indexOf('26) whitespace-first'));
+const sec = css.slice(css.indexOf('26) whitespace-first'), css.indexOf('27) Magic UI'));
 let pass = 0, fail = 0;
 const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS ' : 'FAIL ') + name); };
 t('section present', sec.length > 500);
