@@ -57,7 +57,7 @@ const coreEntry = man.find((e) => e.u === './apex-core.js');
 const coreHash = createHash('sha256').update(readFileSync(join(root, 'apex-core.js'))).digest('hex');
 assert.equal(coreEntry.h, coreHash); pass++;
 ok(sw.includes(coreHash), 'SW precache carries the new apex-core hash');
-assert.equal(man.length, 247); // .38 HBD all critical; .14 +zolai-greeting.opus; .19 +apex-audio-persistent.js; .21 +3 term chunks (structures/medical2/general) pass++;
+assert.equal(man.length, 274); // .38 HBD all critical; .14 +zolai-greeting.opus; .19 +apex-audio-persistent.js; .21 +3 term chunks (structures/medical2/general); .23 +26 GitHub dictionary letter shards + attribution pass++;
 assert.equal(man.filter((e) => e.g === 'anatomy').length, 26); pass++;
 
 // Delivery fix 3 (Fariss «ما وصلني لسه»): no banner-hold deadlock.

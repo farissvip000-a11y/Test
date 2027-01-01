@@ -10,6 +10,19 @@ const ctx = vm.createContext({ window: win, console,
   localStorage: { getItem: () => null, setItem() {} } });
 vm.runInContext(read('apex-term-lens.js'), ctx);
 const L = win.ApexTermLens;
+// Fariss 2026-12-31 screenshot regression: «during» must resolve from the
+// embedded functional core BEFORE any lazy chunk/shard downloads (Zain).
+for (const w of ['during','the','because','between','through','throughout','before','after','however','therefore','although','unless','whether','toward','amid','concerning','namely','beneath','ahead','apart','aside','away','alone','ever','etc','in spite of','according to'])
+  ok(!!L.lookup(w), 'embedded functional before chunks: ' + w);
+ok(L.lookup('during').ar.includes('أثناء'), 'during = أثناء: ' + L.lookup('during').ar);
+ok(L.functionalSize >= 300, 'functional core size: ' + L.functionalSize);
+// long vs lung confusable pair, explicit both ways
+const lg = L.lookup('long'), lu = L.lookup('lung');
+ok(lg.ar.includes('طويل') && !lg.ar.includes('رئة'), 'long = طويل not رئة: ' + lg.ar);
+ok(lu.ar.includes('رئة') && !lu.ar.includes('طويل'), 'lung = رئة not طويل: ' + lu.ar);
+ok(lg.clinical.includes('lung') && lu.clinical.includes('long'), 'long/lung cross-warning present');
+const sentDuring = L.translateSentence('during fetal development');
+ok(sentDuring.ar.includes('أثناء'), 'sentence during: ' + sentDuring.ar);
 for (const f of ['apex-terms-anatomy.js','apex-terms-structures.js','apex-terms-physio.js',
   'apex-terms-pharm.js','apex-terms-path.js','apex-terms-clinical.js',
   'apex-terms-medical2.js','apex-terms-misc.js','apex-terms-general.js'])
@@ -47,5 +60,17 @@ ok(L.decompose('cardinal') === null, 'cardinal not decomposed');
 ok(!!L.decompose('hyperglycemia'), 'hyperglycemia decomposed');
 // unknown nonsense stays unknown (never invented)
 ok(L.lookup('xqzwkj') === null, 'nonsense -> null');
-console.log(`term-lens-every-word: PASS ${pass} FAIL ${fail} entries=${entries.length}`);
+// GitHub ready dictionary shards (langle + koreader-dicts, CC BY-SA):
+// load every letter shard, count entries, spot-check verbs/anything.
+let ghTotal = 0;
+for (const c of 'abcdefghijklmnopqrstuvwxyz') {
+  vm.runInContext(read('apex-terms-gh-' + c + '.js'), ctx);
+  ghTotal += Object.keys(win.ApexTermGh[c]).length;
+}
+ok(ghTotal >= 54000, 'github dictionary entries >=54000: ' + ghTotal);
+for (const w of ['during','fetal','namely','apart','ahead','wield','goose','ossification','xylophone','quintessence'])
+  ok(!!L.ghLookup(w), 'github shard word: ' + w);
+ok(L.ghLookup('during').ar.includes('أثناء'), 'github during: ' + L.ghLookup('during').ar);
+ok(!!L.lookup('wielded') || !!L.lookup('wield'), 'verb form wield/wielded resolves');
+console.log(`term-lens-every-word: PASS ${pass} FAIL ${fail} entries=${entries.length} github=${ghTotal} functional=${L.functionalSize}`);
 process.exit(fail ? 1 : 0);
