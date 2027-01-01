@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "95ef3be9f201559b207a3eabfc5f58daaf2d3d6d",
+ "zolai_report_path": "outbox/report-10-boot-stuck-20270101-13-2027-01-01.md",
+ "report_committed_at": "2027-01-01T08:44:39Z",
+ "report_content_sha": "43b81e6550ef47ec986d09178865f784e752823ba8a448a70b6829026d31b193",
+ "report_blob_sha": "da41bd34cd1e656976af81bd01d737995f04f6dd",
+ "gate_checked_at": "2027-01-01T10:44:39.866581+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.13",
+ "base_commit": "7bc19cc0eaa184bf787b2aac1a97f6827c4af5fb",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.12"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.12"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-boot-stuck-20270101-13-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
