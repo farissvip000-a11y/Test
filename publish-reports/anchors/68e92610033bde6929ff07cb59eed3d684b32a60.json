@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "68e92610033bde6929ff07cb59eed3d684b32a60",
+ "zolai_report_path": "reports/report-10-complete-gaps-20270101-16-2027-01-01.md",
+ "report_committed_at": "2027-01-01T13:29:53Z",
+ "report_content_sha": "7a2fe3745b21a79cacffc9d80d40a1fc0ce7f7f66ce7866d2d9e35ef54edfc13",
+ "report_blob_sha": "c835068316e0f96cafa8ccf55497287c86225e8e",
+ "gate_checked_at": "2027-01-01T15:31:16.803377+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
