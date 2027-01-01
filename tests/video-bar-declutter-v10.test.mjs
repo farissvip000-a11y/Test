@@ -32,5 +32,5 @@ t2('tools children display contents important',lib2.includes('display:contents!i
 t2('link row no inline flex wrap',vl2.includes("row.style.cssText = 'display:contents'"));
 t2('main bar nowrap in controls',lib2.includes('.vp-controls .apb-row{flex-wrap:nowrap!important'));
 t2('status cannot wrap row taller',lib2.includes('.apv-status{flex:0 1 auto;min-width:0'));
-t2('controls capped height',lib2.includes('max-height:72%'));
+t2('controls capped height',lib2.includes('max-height:52%'));
 console.log(`video-disappeared-fix ${p2}/${p2+f2}`); if(f2)process.exit(1);
