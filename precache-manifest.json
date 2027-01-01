@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "74afb61001f3dd442db12e061f5473237088cf1fba16ef4ab68d1d1c7bd4338b",
+  "h": "7e212edf97679e5bc443f5dcb17b43d96a252e0472f059852576b8d54620f609",
   "s": 144585,
   "gz": 42854,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "2ee28901ebece3093945f4bd61dbaa3c2390600c8eb74b6922fb0df8e60faf30",
+  "h": "2a202d7fa7dd05781a26dd78b8b8a6e7a708eccd909633f2c359683ac70d4dd6",
   "s": 41,
   "gz": 58,
   "g": "shell"
@@ -274,9 +274,9 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "cb23c651d818cdd293da4a026b3c4e5f336286b7de0a7e1be1bfd49cc9430ab1",
-  "s": 706504,
-  "gz": 210453,
+  "h": "b865bea5b5ebc1a142f3b6afec3c1bd285eddc696d70320905508e4318ec7715",
+  "s": 708235,
+  "gz": 211127,
   "g": "critical"
  },
  {
@@ -1192,16 +1192,16 @@
  },
  {
   "u": "./apex-ink.js",
-  "h": "9b3c54f075704dd8a523ae9bb0b91a248618d17cb77604ae122bf4b282089efb",
-  "s": 18058,
-  "gz": 6271,
+  "h": "73fee25c9af99578fb9bb271ad5ae546c0975982eee3932bfb5ba0721edfceac",
+  "s": 18497,
+  "gz": 6406,
   "g": "critical"
  },
  {
   "u": "./apex-video-link.js",
-  "h": "92a6ba4aaf35901765d0a35c7f3a2b6a4bffb8ba406b8e70d9c5f6f18870d41c",
-  "s": 22740,
-  "gz": 7520,
+  "h": "947189a098fe0bbbdbf268d499ee292ce5ad2bcd68a3faa225f773a90527c336",
+  "s": 23065,
+  "gz": 7644,
   "g": "critical"
  },
  {
@@ -1220,16 +1220,16 @@
  },
  {
   "u": "./apex-bergamot.js",
-  "h": "db70745851f743371c6cf37eb9c349d138050fbdd0b6c9ec73d8cfe7e81f1c6e",
-  "s": 14771,
-  "gz": 5604,
+  "h": "be8159063057abeae4e298661ddc06c4505e1141da6cb628ba50f5a24c31fc24",
+  "s": 19262,
+  "gz": 6993,
   "g": "critical"
  },
  {
   "u": "./apex-term-lens.js",
-  "h": "1287571c119d8051c6797e89065aed72aebbe679fb2294f2c3ff738b199a175c",
-  "s": 97775,
-  "gz": 31124,
+  "h": "c07f201bc537ccccd1babf64561d2cf3ec270ae2748a59444eda6dba3e02e662",
+  "s": 101544,
+  "gz": 31793,
   "g": "critical"
  },
  {
@@ -1241,9 +1241,9 @@
  },
  {
   "u": "./apex-pick-video.js",
-  "h": "149411c7cf103c896a65c9e037688b606e2f96763a87c3a3aa4e5db07a6d24ca",
-  "s": 43729,
-  "gz": 13754,
+  "h": "22baece22aba9b7f0e1827fcb3e21bb0f18b1eb19ee02ed2836474eaba9e7fef",
+  "s": 44039,
+  "gz": 13824,
   "g": "critical"
  },
  {
@@ -1745,9 +1745,9 @@
  },
  {
   "u": "./anatomy/names.json",
-  "h": "845c56bb90a89d1b91a3b22c73626b668b7ac2a7e55871b7bf96f95f8a41cb76",
-  "s": 892550,
-  "gz": 60621,
+  "h": "282d52f7b680d32b2a85b8512001fcd6e4caf5a189f23c00f11e0d522bffab13",
+  "s": 891189,
+  "gz": 61658,
   "g": "anatomy"
  },
  {
@@ -1766,9 +1766,9 @@
  },
  {
   "u": "./anatomy/concepts.json",
-  "h": "c7f929bb2093d094a5196420f8cc23247918a6b9281786daee92f561554ee31c",
-  "s": 692203,
-  "gz": 51945,
+  "h": "9f84d0c4751c79a656bba4e6f06b04754cc5dbf73d6df69ee4b6a7958d4a3b2d",
+  "s": 646911,
+  "gz": 51447,
   "g": "anatomy"
  },
  {

@@ -3391,10 +3391,17 @@ function ensureStyle() {
        on tablet widths so the main bar breathes. No feature removed. */
     .vp-tools-row{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;align-items:center;padding:6px 2px 2px;scrollbar-width:none}
     .vp-tools-row::-webkit-scrollbar{display:none}
-    .vp-tools-row>.apex-vl-row2,.vp-tools-row>.apv-row,.vp-tools-row>#apex-ink-bar{display:contents}
+    /* Fariss 2027-01-01: video disappeared — inline flex on the link
+       row defeated display:contents, rows wrapped and the bottom bar
+       grew taller than the video itself. Force one true row. */
+    .vp-tools-row>.apex-vl-row2,.vp-tools-row>.apv-row,.vp-tools-row>#apex-ink-bar{display:contents!important}
+    .vp-tools-row>*{flex:0 0 auto}
     .vp-tools-row button{flex:0 0 auto;min-height:38px!important;padding:5px 10px!important;font-size:13.5px!important;border-radius:10px!important}
     .vp-tools-row #apex-ink-bar button,.vp-controls #apex-ink-bar button{background:rgba(10,15,30,.55);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
-    .vp-tools-row .apv-status{flex:1 1 auto;min-width:140px}
+    .vp-tools-row .apv-status{flex:0 1 auto;min-width:0;max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .vp-controls .apb-row{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+    .vp-controls .apb-row::-webkit-scrollbar{display:none}
+    .vp-controls{padding-top:8px;max-height:72%}
     @media (max-width:1180px){.vp-vol{display:none}}
   `;
   document.head.append(s);

@@ -309,7 +309,7 @@
     if (!row) {
       row = document.createElement('div');
       row.className = 'apex-vl-row2';
-      row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;padding:6px 2px 2px';
+      row.style.cssText = 'display:contents';
       row.innerHTML = `
         <button type="button" class="apex-vl-btn" data-vl="link">🔗 اربط بملف</button>
         <button type="button" class="apex-vl-btn" data-vl="recall" style="display:none">▶ استدعِ المرتبط</button>
