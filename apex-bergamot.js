@@ -6,8 +6,11 @@
    translation runs fully offline on-device. Engine: @browsermt/
    bergamot-translator 0.4.9 (MPL-2.0). Model: Mozilla en-ar v2.2
    (MPL-2.0) via the pinned Hugging Face mirror manifest sizes/sha256.
-   The dictionary stays for instant single words; Bergamot is for
-   sentences/paragraphs. No pronunciation. */
+   Fariss 2027-01-01: «بعد انزل الحرمة حقت الترجمة برضو بترجم
+   بالقاموس المحلي عايز يترجم بالنموذج ترجمة فورية» — once the model
+   is downloaded it is the translator: it runs automatically, first,
+   with no button press; the local dictionary is only the fallback if
+   the model itself fails (and the pre-download path). No pronunciation. */
 (function () {
   'use strict';
   var CACHE = 'apex-bergamot-enar-v1';
@@ -214,8 +217,29 @@
     }).then(function (r) { return r.target.text; });
   }
 
-  /* UI block mounted inside the term-lens card. */
-  function mount(el, text) {
+  /* Warm the translator in the background once the model is on the
+     device, so the first tap translates instantly instead of paying
+     the WASM/model load then. Idle-scheduled, never blocks boot, and
+     only when already downloaded — nothing is fetched here. */
+  function warmup() {
+    if (!isDone()) return Promise.resolve(false);
+    return getTranslator().then(function () { return true; }).catch(function () { return false; });
+  }
+  if (isDone()) {
+    var scheduleWarm = function () {
+      if (window.requestIdleCallback) window.requestIdleCallback(function () { warmup(); }, { timeout: 8000 });
+      else setTimeout(warmup, 3000);
+    };
+    if (document.readyState === 'complete') scheduleWarm();
+    else window.addEventListener('load', scheduleWarm);
+  }
+
+  /* UI block mounted inside the term-lens card. When the model is
+     already downloaded this auto-runs immediately (no press); the
+     button only exists to start the one-time download. onDownloaded
+     lets the lens reopen the card model-first the moment the
+     download completes, replacing the dictionary result. */
+  function mount(el, text, onDownloaded) {
     if (!el || !text || !/[a-z]/i.test(text)) return;
     var box = document.createElement('div');
     box.className = 'atl-berg';
@@ -232,28 +256,31 @@
         msg = box.querySelector('.atl-msg');
     function label() {
       btn.textContent = isDone()
-        ? '🌐 ترجم بـ Mozilla (أوفلاين)'
+        ? '🌐 Mozilla يترجم فوراً (أوفلاين)'
         : '⬇️ تحميل نموذج Mozilla مرة واحدة (' + mb(TOTAL) + 'MB)';
     }
     label();
+    var run = function () {
+      btn.disabled = true;
+      msg.hidden = false; msg.textContent = 'جاري الترجمة بنموذج Mozilla فوراً على جهازك…';
+      translate(text).then(function (ar) {
+        msg.textContent = '';
+        var d = document.createElement('div');
+        d.className = 'atl-ar'; d.textContent = ar;
+        var s = document.createElement('div');
+        s.className = 'atl-src'; s.textContent = 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت';
+        msg.appendChild(d); msg.appendChild(s);
+        btn.disabled = false;
+      }).catch(function (err) {
+        msg.textContent = 'تعذّرت ترجمة Mozilla: ' + (err && err.message || err) + ' — ترجمة القاموس فوق شغالة.';
+        btn.disabled = false;
+      });
+    };
+    /* Model already on device: translate NOW, no press needed. */
+    if (isDone()) { run(); }
     btn.addEventListener('click', function () {
-      btn.disabled = true; msg.hidden = true;
-      var run = function () {
-        msg.hidden = false; msg.textContent = 'جاري الترجمة بنموذج Mozilla على جهازك…';
-        translate(text).then(function (ar) {
-          msg.textContent = '';
-          var d = document.createElement('div');
-          d.className = 'atl-ar'; d.textContent = ar;
-          var s = document.createElement('div');
-          s.className = 'atl-src'; s.textContent = 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت';
-          msg.appendChild(d); msg.appendChild(s);
-          btn.disabled = false;
-        }).catch(function (err) {
-          msg.textContent = 'تعذّرت ترجمة Mozilla: ' + (err && err.message || err) + ' — ترجمة القاموس فوق شغالة.';
-          btn.disabled = false;
-        });
-      };
       if (isDone()) { run(); return; }
+      btn.disabled = true; msg.hidden = true;
       bar.hidden = false; pct.hidden = false;
       pct.textContent = 'جاري التنزيل… 0%';
       download(function (done, total, key, note) {
@@ -263,7 +290,10 @@
       }).then(function () {
         fill.style.width = '100%';
         pct.textContent = 'اكتمل التحميل ✅ النموذج محفوظ على جهازك ويشتغل أوفلاين بعد كده بدون تحميل تاني.';
-        label(); run();
+        label();
+        /* Immediately retranslate with the model: the lens reopens
+           this card model-first, replacing the dictionary result. */
+        if (onDownloaded) onDownloaded(); else run();
       }).catch(function (err) {
         pct.textContent = 'وقف التحميل: ' + (err && err.message || err) + ' — اضغط الزر تاني ويكمل من محل ما وقف، المكتمل ما بيتنزل من جديد.';
         btn.disabled = false;
@@ -272,5 +302,5 @@
   }
 
   window.ApexBergamot = { mount: mount, download: download, translate: translate,
-                          isDone: isDone, totalBytes: TOTAL };
+                          isDone: isDone, warmup: warmup, totalBytes: TOTAL };
 })();
