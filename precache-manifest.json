@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "a80ff825e6edc761ef4d673dece72d81f275feb81066bfc17ff3801dcfab136a",
-  "s": 145624,
-  "gz": 43220,
+  "h": "e76acd421d7970f9164ab14d193e4807d06a4cd6e5b404909579db55e9fe8fef",
+  "s": 146001,
+  "gz": 43309,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "669b892c9083b011d99b00cbe46ad7973dcb1f739bc766b6c0f16d302effb09c",
+  "h": "363877e5631a291b75da62cfeac7ca0ec365b3b9fe391458fb2b697b2a9fd516",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -207,6 +207,20 @@
   "h": "50babceec9cdeb36bd36e7dca48b1ed952e60ce2ec8e223d029f049d3dcc00b9",
   "s": 22091,
   "gz": 7410,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-ideas-batch2.js",
+  "h": "d04ee6caaf1f6e33ff14926e2724eac673eaaacf61e63fa25076eb266dcf5087",
+  "s": 60548,
+  "gz": 18684,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-ideas-batch3.js",
+  "h": "4dedbf6adca101345802647a1685e2b9c795e151d711af5f632e421fdc37139c",
+  "s": 56092,
+  "gz": 16716,
   "g": "critical"
  },
  {
