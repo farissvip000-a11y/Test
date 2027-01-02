@@ -21,14 +21,17 @@
   var SECRET_RE = /(token|secret|password|passwd|api[-_]?key|gemini|session|verifier|credential|private[-_]?sheet|auth|client[-_]?id)/i;
   var SNAPSHOT_KEY = 'apex_google_prerestore_snapshot';
   var BACKUP_SCOPE = 'localStorage settings/progress only; library files, flashcards and media stored in IndexedDB are NOT included';
-  function isSecretKey(k) { return SECRET_RE.test(String(k || '')); }
+  var PRIVATE_PREFIX_RE = /^apex[-_](muse|social)[-_]/i;
+  var SECRET_VALUE_RE = /"(token|secret|password|api[-_]?key|pending_muse_token|apex_token|muse_token)"\s*:/i;
+  function isSecretKey(k) { return SECRET_RE.test(String(k || '')) || PRIVATE_PREFIX_RE.test(String(k || '')); }
+  function hasSecretValue(v) { return typeof v === 'string' && SECRET_VALUE_RE.test(v); }
   function collectBackup(store) {
     var out = {};
     for (var i = 0; i < store.length; i++) {
       var k = store.key(i);
       if (!k || !/^apex/i.test(k) || k === SNAPSHOT_KEY || isSecretKey(k)) continue;
       var v = store.getItem(k);
-      if (v != null && v.length < 2000000) out[k] = v;
+      if (v != null && v.length < 2000000 && !hasSecretValue(v)) out[k] = v;
     }
     return { kind: 'apex27-google-backup', v: 1, at: new Date().toISOString(), scope: BACKUP_SCOPE, data: out };
   }
@@ -37,7 +40,7 @@
     var n = 0;
     Object.keys(bundle.data).forEach(function (k) {
       var v = bundle.data[k];
-      if (/^apex/i.test(k) && k !== SNAPSHOT_KEY && !isSecretKey(k) && typeof v === 'string' && v.length < 2000000) { store.setItem(k, v); n++; }
+      if (/^apex/i.test(k) && k !== SNAPSHOT_KEY && !isSecretKey(k) && typeof v === 'string' && v.length < 2000000 && !hasSecretValue(v)) { store.setItem(k, v); n++; }
     });
     return n;
   }
@@ -52,7 +55,7 @@
     return applyBackup(JSON.parse(raw), store);
   }
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { SCOPES: SCOPES, BACKUP_SCOPE: BACKUP_SCOPE, SNAPSHOT_KEY: SNAPSHOT_KEY, isSecretKey: isSecretKey, collectBackup: collectBackup, applyBackup: applyBackup, savePreRestoreSnapshot: savePreRestoreSnapshot, restorePreRestoreSnapshot: restorePreRestoreSnapshot };
+    module.exports = { SCOPES: SCOPES, BACKUP_SCOPE: BACKUP_SCOPE, SNAPSHOT_KEY: SNAPSHOT_KEY, isSecretKey: isSecretKey, hasSecretValue: hasSecretValue, collectBackup: collectBackup, applyBackup: applyBackup, savePreRestoreSnapshot: savePreRestoreSnapshot, restorePreRestoreSnapshot: restorePreRestoreSnapshot };
     return;
   }
   if (window.ApexGoogle) return;
