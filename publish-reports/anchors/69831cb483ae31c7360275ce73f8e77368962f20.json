@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "69831cb483ae31c7360275ce73f8e77368962f20",
+ "zolai_report_path": "reports/report-10-all-fixes-20270102-10-2027-01-02.md",
+ "report_committed_at": "2027-01-02T09:10:22Z",
+ "report_content_sha": "df69104936b2723292469e729c97a89f817d08129475ca8d332741593de04ad9",
+ "report_blob_sha": "56ab7e6c71b476675966a1f532a473f596b1a0bc",
+ "gate_checked_at": "2027-01-02T11:41:42.012302+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
