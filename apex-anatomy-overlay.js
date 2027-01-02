@@ -1286,7 +1286,7 @@
 
   // ---------------------------------------------------------- 3D viewer
   function disposeScene() {
-    cancelAnimationFrame(S.raf); S.raf = 0;
+    cancelAnimationFrame(S.raf); clearTimeout(S.raf); S.raf = 0;
     if (S.scene) S.scene.traverse(function (o) {
       if (o.geometry) o.geometry.dispose();
       if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
@@ -1338,10 +1338,12 @@
   }
   function loop() {
     if (!S.open || S.minimized || document.hidden) { S.raf = 0; return; }
-    S.raf = requestAnimationFrame(loop);
     if (S.controls) S.controls.update();
     applyBeat(performance.now());
-    if (S.renderer && S.scene && S.camera) S.renderer.render(S.scene, S.camera);
+    var sig = S.camera ? [S.camera.position.x,S.camera.position.y,S.camera.position.z,S.camera.quaternion.x,S.camera.quaternion.y,S.camera.quaternion.z,S.camera.quaternion.w,S.ghost&&S.ghost.visible?1:0].join(',') : '';
+    var dirty = S.beatOn || sig !== S._lastSig;
+    if (dirty && S.renderer && S.scene && S.camera) { S.renderer.render(S.scene, S.camera); S._lastSig = sig; }
+    S.raf = dirty ? requestAnimationFrame(loop) : setTimeout(function(){ S.raf = requestAnimationFrame(loop); }, 100);
   }
   function ensureLoop() { if (!S.raf && S.open && !S.minimized) loop(); }
   document.addEventListener('visibilitychange', function () { ensureLoop(); });
@@ -1420,7 +1422,7 @@
       var THREE = T.THREE;
       if (!S.renderer) {
         S.renderer = new T.THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5)); /* v5.368 Fariss: bone quality highest */
+        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); /* v5.368 Fariss: bone quality highest */
         S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
         S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.0; // keep textbook colours saturated, not washed grey
@@ -1756,7 +1758,7 @@
   function minimize() {
     if (!S.open) return;
     clearTimeout(headTimer);
-    S.minimized = true; cancelAnimationFrame(S.raf); S.raf = 0;
+    S.minimized = true; cancelAnimationFrame(S.raf); clearTimeout(S.raf); S.raf = 0;
 els.root.hidden = true;
     var dock = document.querySelector('.rd-float') || document.querySelector('.pdf-bar .apb-row, .ppt-row, .apb-row');
     if (dock) dock.appendChild(els.mini);
@@ -1860,7 +1862,7 @@ els.root.hidden = true;
     var vis = readerVisible(root);
     if (!vis && !S.autoHidden) {
       S.autoHidden = true; els.root.hidden = true; els.mini.hidden = true;
-      cancelAnimationFrame(S.raf); S.raf = 0;
+      cancelAnimationFrame(S.raf); clearTimeout(S.raf); S.raf = 0;
     } else if (vis && S.autoHidden) {
       /* Fariss: passing back must not reopen; explicit chip tap only. */
       S.autoHidden = false; close(); scan();

@@ -46,8 +46,8 @@
       for (var i = 0; i < FILES.length; i++) {
         var f = FILES[i], hit = await cache.match(f.key);
         if (!hit) { missing += f.size; continue; }
-        var buf = await hit.clone().arrayBuffer();
-        if (buf.byteLength !== f.size || (deep && (await sha256(buf)) !== f.sha)) {
+        var blob = await hit.clone().blob();
+        if (blob.size !== f.size || (deep && (await sha256(await blob.arrayBuffer())) !== f.sha)) {
           missing += f.size;
           if (deep) await cache.delete(f.key);
         }
@@ -288,15 +288,7 @@
       return getWorker(lang || 'ara+eng', null).then(function () { return true; });
     }).catch(function () { return false; });
   }
-  if (flagDone()) {
-    verifyPresent(false);
-    var scheduleWarm = function () {
-      if (window.requestIdleCallback) window.requestIdleCallback(function () { warmup(); }, { timeout: 8000 });
-      else setTimeout(warmup, 3000);
-    };
-    if (document.readyState === 'complete') scheduleWarm();
-    else window.addEventListener('load', scheduleWarm);
-  }
+  /* P0: no silent OCR warmup/copy on app open; worker builds only on OCR use. */
 
   window.ApexOcrOffline = {
     download: download, createWorker: createWorker,

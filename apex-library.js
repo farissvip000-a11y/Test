@@ -5279,7 +5279,8 @@ async function openSheets(docId, anchor = 0) {
 // Recently drawn pages kept as bitmaps (LRU): scrolling back shows them instantly instead of decoding the page again.
 const pageCacheStore = new Map();
 const PAGE_CACHE_MAX = 14;
-function cachePut(key, bmp) { const old = pageCacheStore.get(key); if (old) old.close?.(); pageCacheStore.delete(key); pageCacheStore.set(key, bmp); while (pageCacheStore.size > PAGE_CACHE_MAX) { const [k, b] = pageCacheStore.entries().next().value; pageCacheStore.delete(k); b.close?.(); } }
+const PAGE_CACHE_BYTES = 96 * 1024 * 1024;
+function cachePut(key, bmp) { const old = pageCacheStore.get(key); if (old) old.close?.(); pageCacheStore.delete(key); pageCacheStore.set(key, bmp); const bytes = () => { let t = 0; for (const b of pageCacheStore.values()) t += (b.width || 0) * (b.height || 0) * 4; return t; }; while (pageCacheStore.size > 1 && (pageCacheStore.size > PAGE_CACHE_MAX || bytes() > PAGE_CACHE_BYTES)) { const [k, b] = pageCacheStore.entries().next().value; pageCacheStore.delete(k); b.close?.(); } }
 function apexSave(blob, name) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);

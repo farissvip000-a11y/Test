@@ -2441,20 +2441,23 @@ const getFeatureProvider = (feature) => { const v = getFeatureProviders()[featur
 const setFeatureProvider = (feature, p) => { const v = getFeatureProviders(); if (p === 'muse' || p === 'gemini') v[feature] = p; try { localStorage.setItem(FEATURE_PROVIDER_KEY, JSON.stringify(v)); } catch (e) {} setProvider(p); return p; };
 const featureCreds = (feature) => { const provider = getFeatureProvider(feature); return { provider, apiKey: provider === 'muse' ? '' : getKey(provider), model: getModel(provider) }; };
 const setProvider = (p) => ls.set('fariss_ai_provider2', p);
+const sessKey = (p, v) => { try { if (v === undefined) return sessionStorage.getItem('fariss_ai_skey_' + p) || ''; if (v) sessionStorage.setItem('fariss_ai_skey_' + p, v); else sessionStorage.removeItem('fariss_ai_skey_' + p); } catch (e) {} return ''; };
 const getKey = (p = getProvider()) => p === 'gemini'
   ? (window.ApexKeyPolicy ? window.ApexKeyPolicy.getGeminiKey() : '')
-  : (ls.get('fariss_ai_key_' + p) || (p === 'anthropic' ? ls.get('fariss_ai_key') : ''));
+  : (sessKey(p) || ls.get('fariss_ai_key_' + p) || (p === 'anthropic' ? ls.get('fariss_ai_key') : ''));
 const setKey = (k, p = getProvider(), opts = {}) => {
-  if ((k || '').trim()) clearKeyDead(p); // a newly pasted key is not the dead one
+  if ((k || '').trim()) clearKeyDead(p);
   if (p === 'gemini' && window.ApexKeyPolicy) return window.ApexKeyPolicy.setGeminiKey(k, opts.remember);
-  ls.set('fariss_ai_key_' + p, (k || '').trim()); return (k || '').trim() ? 'local' : 'cleared';
+  const v = (k || '').trim();
+  if (opts.remember === false) { sessKey(p, v); ls.set('fariss_ai_key_' + p, ''); if (p === 'anthropic') ls.set('fariss_ai_key', ''); return v ? 'session' : 'cleared'; }
+  sessKey(p, ''); ls.set('fariss_ai_key_' + p, v); return v ? 'local' : 'cleared';
 };
 const clearKey = (p = getProvider()) => {
   if (p === 'gemini' && window.ApexKeyPolicy) window.ApexKeyPolicy.clearGeminiKey();
-  else { ls.set('fariss_ai_key_' + p, ''); if (p === 'anthropic') ls.set('fariss_ai_key', ''); }
+  sessKey(p, ''); ls.set('fariss_ai_key_' + p, ''); if (p === 'anthropic') ls.set('fariss_ai_key', '');
 };
 const keyStorageState = (p = getProvider()) => p === 'gemini' && window.ApexKeyPolicy
-  ? window.ApexKeyPolicy.storageState() : (getKey(p) ? 'local' : 'none');
+  ? window.ApexKeyPolicy.storageState() : (sessKey(p) ? 'session' : (getKey(p) ? 'local' : 'none'));
 // Phase5: key health is shown BEFORE the tap, never discovered by a dead
 // button. Only {provider, at} is stored — never the key itself. A key the
 // provider rejected (401/dead) stays labelled dead until a NEW key is
