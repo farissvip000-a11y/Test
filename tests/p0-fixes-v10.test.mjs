@@ -1,0 +1,12 @@
+import {readFileSync} from 'node:fs';
+const r=f=>readFileSync(f,'utf8');let n=0;const ok=(c,m)=>{if(!c)throw new Error(m);n++};
+ok((r('apex-core.js').match(/verifyOnly: !autoLargeAllowed/g)||[]).length>=4,'all bg groups verifyOnly on cellular');
+ok(r('service-worker.js').includes('downloadMovementMissing(!!(e.data && e.data.verifyOnly))'),'SW critical verifyOnly');
+ok(r('service-worker.js').includes('ensureGated(e, stats, gate, false, verifyOnly)'),'critical gated');
+ok(!r('apex-ocr-offline.js').includes('scheduleWarm'),'no silent OCR warmup');
+ok(r('apex-ocr-offline.js').includes('blob.size !== f.size'),'OCR size-only verify');
+ok(!r('apex-muse.js').includes('}, POLL_BG_MS);'),'no duplicate relay interval');
+ok(r('apex-muse.js').includes('POLL_IDLE_MS = 30000'),'relay idle 30s closed');
+ok(r('apex-study.js').includes('apex-muse-'),'wipe removes muse config');
+ok(r('apex-study.js').includes('sub.unsubscribe()'),'wipe push unsubscribe');
+console.log('p0-fixes PASS',n);
