@@ -15,7 +15,7 @@ t('gen auto-discovers boot assets', gen.includes('BOOT') && gen.includes('OPTION
 t('install shell-only, no boot download block', sw.includes('stats.bootMissing = []') && !sw.includes('fetchVerified(e, 1);\n      await taggedPut(c, abs(e.u), res, e.h); stats.downloaded++'));
 t('stale donor fallback', sw.includes('findStaleDonor(entry)'));
 t('previous shell kept', sw.includes('prevShells'));
-t('critical fill deferred 30s', sw.includes('deferBgMs(() => downloadMovementMissing(), 30000)'));
+t('critical fill deferred 30s', sw.includes('deferBgMs(() => downloadMovementMissing(!!(e.data && e.data.verifyOnly)), 30000)'));
 t('app before movement queue', sw.includes('isMovement(a) ? 1 : 0'));
 console.log(`offline-boot ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);

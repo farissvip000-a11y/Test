@@ -1,0 +1,1 @@
+{"name":"apex-test","private":true,"scripts":{"test":"node tests/p0-fixes-v10.test.mjs && node tests/perf-battery-v10.test.mjs && node scripts/check-source-integrity.mjs ."}}

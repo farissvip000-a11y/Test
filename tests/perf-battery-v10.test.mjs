@@ -5,7 +5,7 @@ ok(r('apex-note-summon.js').includes('setInterval(loop, 5000)'),'summon slowed')
 ok(r('apex-video-link.js').includes('setInterval(loop, 4000)'),'vlink slowed');
 ok(r('apex-pick-video.js').includes('setInterval(loop, 4000)'),'pickv slowed');
 ok(r('apex-anatomy-complete.js').includes('}, 6000)'),'anatomy-complete slowed');
-ok(r('apex-muse.js').includes('navigator.onLine !== false'),'no relay poll offline');
+ok(r('apex-muse.js').includes('navigator.onLine === false'),'no relay poll offline');
 ok(r('apex-muse.js').includes('noteDiag._t'),'diag write throttled');
 ok(r('apex-vt.js').includes('idle viewer wakes'),'anatomy idle rAF throttle');
 ok(r('apex-msk-rig.js').includes('idle rig wakes'),'rig idle throttle');

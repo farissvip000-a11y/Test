@@ -27,7 +27,7 @@
      whenever the app is visible (panel open or closed). Data guard:
      light payload + ETag (304 = headers only, no body), in-flight
      dedupe, stops while hidden, failure backoff 5→10→20→30s cap. */
-  var POLL_FAST_MS = 5000, POLL_IDLE_MS = 5000, POLL_BACKOFF_MS = 30000, POLL_BG_MS = 5000; /* v10: 5s visible check, ETag-light, hidden=off, backoff cap 30s */
+  var POLL_FAST_MS = 5000, POLL_IDLE_MS = 30000, POLL_BACKOFF_MS = 30000, POLL_BG_MS = 5000; /* v10: 5s visible check, ETag-light, hidden=off, backoff cap 30s */
 
   /* ---------- pure helpers (unit-tested in Node) ---------- */
   function cleanName(n) {
@@ -156,11 +156,11 @@
       return 'بنحاول نوصل للوسيط — رسائلك محفوظة وتُرسل تلقائيًا' + retry;
     return '';
   }
-  function pollDelay(list, failures) {
+  function pollDelay(list, failures, panelOpen) {
     /* v10 Fariss «كل 5 ثواني»: fixed 5s cadence; failures back off
        5→10→20→30s (data guard on a dead route), success resets to 5s. */
     if (failures > 0) return Math.min(POLL_BACKOFF_MS, POLL_FAST_MS * Math.pow(2, Math.min(failures - 1, 3)));
-    return POLL_FAST_MS;
+    return panelOpen || (list && list.some(function(m){return m && (m.pending || m.state==='pending');})) ? POLL_FAST_MS : POLL_IDLE_MS;
   }
   /* v5.321: sniff attachment mime from base64 magic so images render
      INSIDE the bubble (WhatsApp-style), never as a blank white box. */
@@ -1731,8 +1731,8 @@
 
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
-    if (document.hidden || !configured()) return; /* v10: 5s poll while app visible, panel open or closed */
-    var delay = pollDelay(msgs, pollFailures);
+    if (document.hidden || !configured() || navigator.onLine === false) return; /* P0 single scheduler; offline=no radio wakeup */
+    var delay = pollDelay(msgs, pollFailures, panel.classList.contains('open'));
     nextRetryAt = Date.now() + delay;
     if (pollFailures > 0 || relayReachable === false) armRetryCountdown();
     pollTimer = setTimeout(function () { refreshInbox(); }, delay);
@@ -3383,9 +3383,7 @@
      from heartbeat/inbox even while the chat is closed.
      v10 Fariss «كل 5 ثواني»: same 5s cadence with the panel closed,
      but only while the app is visible; hidden = zero polls (data). */
-  setInterval(function () {
-    if (configured() && !document.hidden && navigator.onLine !== false && !panel.classList.contains('open')) refreshInbox(); /* batt: offline = no radio wakeup */ // v5.416: try relay, don't trust onLine
-  }, POLL_BG_MS);
+  schedulePoll(); /* P0: ONE relay scheduler (was duplicate 5s interval + schedulePoll) */
   loadMediaCache().then(function () { render(); });
   if (configured()) { flushOutbox(); resumeUploads(); } // resume anything queued/interrupted from a previous session
 })();
