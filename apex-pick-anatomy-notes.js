@@ -18,7 +18,7 @@
   const norm = (s) => String(s || '').normalize('NFKC').toLowerCase()
     .replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
   const uid = (p) => (p || 'id') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const plainOf = (html) => { const d = document.createElement('div'); d.innerHTML = String(html || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const plainOf = (html) => { const t = document.createElement('template'); t.innerHTML = String(html || ''); return (t.content.textContent || '').replace(/\s+/g, ' ').trim(); };
   function h(tag, attrs) {
     const el = document.createElement(tag);
     if (attrs) for (const k in attrs) {

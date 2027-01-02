@@ -28,7 +28,7 @@
 
   /* ---------- helpers ---------- */
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var plain = function (html) { var d = document.createElement('div'); d.innerHTML = String(html || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+  var plain = function (html) { var t = document.createElement('template'); t.innerHTML = String(html || ''); return (t.content.textContent || '').replace(/\s+/g, ' ').trim(); };
   /* Arabic normalization (same family as apex-notes-max): strip harakat/
      tatweel, unify alef/ya/ta-marbuta, lowercase Latin. */
   var norm = function (s) {
