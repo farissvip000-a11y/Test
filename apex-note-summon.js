@@ -185,7 +185,7 @@
      route change + tap + return-to-tab + slow tick cover every mount. */
   document.addEventListener('click', loop, true);
   document.addEventListener('visibilitychange', loop);
-  setInterval(loop, 2000);
+  setInterval(loop, 5000); /* batt */
   sync();
 
   /* typing an exact #tag in any search box (outside notes) summons it */

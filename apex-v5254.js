@@ -27,6 +27,6 @@
   }
   if (patch()) return;
   var n = 0;
-  var iv = setInterval(function () { if (patch() || ++n > 1800) clearInterval(iv); }, 1000);
+  var iv = setInterval(function () { if (patch() || ++n > 180) clearInterval(iv); }, 1000);
   addEventListener('hashchange', function () { patch(); }, { passive: true });
 })();

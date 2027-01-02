@@ -1471,7 +1471,7 @@ async function renderProject(root, id, ext = null) {
     const map = { ' ': togglePlay, k: togglePlay, ArrowLeft: () => seekTo(pl.time() - 5), ArrowRight: () => seekTo(pl.time() + 5), j: () => seekTo(pl.time() - 10), l: () => seekTo(pl.time() + 10), ArrowUp: () => setVol(pl.vol() + 0.1), ArrowDown: () => setVol(pl.vol() - 0.1), m: () => setVol(pl.vol() ? 0 : 1), f: toggleFs, c: cycleSub, ']': () => cycleRate(1), '[': () => cycleRate(-1) };
     if (map[k]) { e.preventDefault(); map[k](); }
   };
-  if (!ext) document.addEventListener('keydown', onKey); const timer = setInterval(() => { if (!document.hidden) tick(); }, 150);
+  if (!ext) document.addEventListener('keydown', onKey); const timer = setInterval(() => { if (!document.hidden) tick(); }, 250) /* batt */;
   const onFs = () => { fsEl.classList.toggle('is-fs', document.fullscreenElement === fsEl); }; document.addEventListener('fullscreenchange', onFs);
 
   // ----- assemble -----

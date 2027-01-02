@@ -336,7 +336,7 @@
      route change + tap + return-to-tab + slow tick cover every mount. */
   document.addEventListener('click', loop, true);
   document.addEventListener('visibilitychange', loop);
-  setInterval(loop, 1500);
+  setInterval(loop, 4000); /* batt */
   sync();
   window.__apexVideoLinkApi = { recall, openPicker, openNotes, get link() { return linkOf(); }, get notes() { return notesOf(); } };
 })();

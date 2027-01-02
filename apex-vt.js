@@ -2893,7 +2893,9 @@ async function render(root) {
         else if (frameEma > 24 && dprScale > (boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1)) { if (++slowFrames > 6) { dprScale = Math.max(boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1, dprScale - 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else if (frameEma < 10 && dprScale < dprMax) { if (++slowFrames > 45) { dprScale = Math.min(dprMax, dprScale + 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else slowFrames = 0; }
-      raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
+      /* batt: idle viewer wakes 10x/s not 60fps; any dirty/anim/drag/heart resumes full rate */
+      if (!dirty && !anim && !dragging && !heart.on && !heart.skelOn && Math.abs(velYaw)<=0.00004 && Math.abs(velPitch)<=0.00004 && !zoomTarget && explode===explodeTarget) raf = setTimeout(function(){ raf = requestAnimationFrame(loop); }, 100);
+      else raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
     const ro = new ResizeObserver((es) => { for (const e of es) { const r = e.contentRect; if (r.width && r.height) { cvW = r.width; cvH = r.height; } } dirty = true; }); ro.observe(cv);
     const io = new IntersectionObserver((es) => { running = es.some((e) => e.isIntersecting) && !document.hidden; if (running) { lastT = performance.now(); dirty = true; } }, { threshold: 0.02 }); io.observe(cv);
     document.addEventListener('visibilitychange', onVis);
@@ -5270,7 +5272,7 @@ async function renderProject(root, id, ext = null) {
     const map = { ' ': togglePlay, k: togglePlay, ArrowLeft: () => seekTo(pl.time() - 5), ArrowRight: () => seekTo(pl.time() + 5), j: () => seekTo(pl.time() - 10), l: () => seekTo(pl.time() + 10), ArrowUp: () => setVol(pl.vol() + 0.1), ArrowDown: () => setVol(pl.vol() - 0.1), m: () => setVol(pl.vol() ? 0 : 1), f: toggleFs, c: cycleSub, ']': () => cycleRate(1), '[': () => cycleRate(-1) };
     if (map[k]) { e.preventDefault(); map[k](); }
   };
-  if (!ext) document.addEventListener('keydown', onKey); const timer = setInterval(() => { if (!document.hidden) tick(); }, 150);
+  if (!ext) document.addEventListener('keydown', onKey); const timer = setInterval(() => { if (!document.hidden) tick(); }, 250); /* batt */
   const onFs = () => { fsEl.classList.toggle('is-fs', document.fullscreenElement === fsEl); }; document.addEventListener('fullscreenchange', onFs);
 
   // ----- assemble -----
