@@ -1903,7 +1903,7 @@ els.root.hidden = true;
   function start() {
     css(); scan();
     mo.observe(document.body, { childList: true, subtree: true });
-    setInterval(function () { if (S.open) placeGuard(); }, 900);
+    setInterval(function () { if (S.open && !document.hidden) placeGuard(); }, 2000); /* batt */
     loadIndex().catch(function () { /* picker retries on open */ });
     var warm = function () { if (navigator.onLine) loadThree().catch(function () { /* summon retries */ }); };
     if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 8000 }); else setTimeout(warm, 4000);

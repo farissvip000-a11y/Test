@@ -831,7 +831,7 @@
         Object.keys(A.layers()).forEach(function (k) { A.setLayerOpacity(k, k === p.ghost ? 1 : 0.15); });
       }
     } catch (e) { /* viewer mid-restart */ }
-  }, 900);
+  }, 3000); /* batt: viewer-instance watch backstop */
   function boot() { ensureTools(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.__apexV5237 = { menu: menu, weakTrainer: weakTrainer, terms: terms, jointsLab: jointsLab,

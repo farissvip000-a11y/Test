@@ -347,7 +347,7 @@
     lastDiag = { ts: Date.now(), last_path: path, base: String(base || '').replace('https://', ''),
       last_status: status, last_error: error || null,
       last_ok: (!error && status && status < 400) ? Date.now() : (lastDiag && lastDiag.last_ok) || null };
-    save('apex-muse-diag-v1', lastDiag);
+    var _now=Date.now(); if(!noteDiag._t||_now-noteDiag._t>60000||status>=400){noteDiag._t=_now;save('apex-muse-diag-v1', lastDiag);} /* batt: was a sync write every 5s poll */
   }
   function adoptBoxIdentity(j) {
     if (j && cfg && (j.box_fp || j.box_id) && (cfg.box_fp !== j.box_fp || cfg.box_id !== j.box_id)) {
@@ -3384,7 +3384,7 @@
      v10 Fariss «كل 5 ثواني»: same 5s cadence with the panel closed,
      but only while the app is visible; hidden = zero polls (data). */
   setInterval(function () {
-    if (configured() && !document.hidden && !panel.classList.contains('open')) refreshInbox(); // v5.416: try relay, don't trust onLine
+    if (configured() && !document.hidden && navigator.onLine !== false && !panel.classList.contains('open')) refreshInbox(); /* batt: offline = no radio wakeup */ // v5.416: try relay, don't trust onLine
   }, POLL_BG_MS);
   loadMediaCache().then(function () { render(); });
   if (configured()) { flushOutbox(); resumeUploads(); } // resume anything queued/interrupted from a previous session

@@ -747,7 +747,7 @@ async function reviewView(root, deckId) {
   const onVis = () => { if (!document.hidden && !showing) next(); };
   document.addEventListener('visibilitychange', onVis);
   // Every 5 s: if a card became due while another one is on screen (and its answer is not being revealed), switch to the due card.
-  const dueTick = setInterval(() => { if (showing || !queue.length) return; const now = Date.now(); const dl = queue.filter((c) => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due); if (dl.length && dl[0] !== current) next(); }, 5000);
+  const dueTick = setInterval(() => { if (showing || !queue.length) return; const now = Date.now(); const dl = queue.filter((c) => c.state !== 'new' && c.due <= now).sort((a, b) => a.due - b.due); if (dl.length && dl[0] !== current) next(); }, 15000); /* batt: due-card check */
   const cleanup = () => { clearWait(); clearInterval(dueTick); document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', keyHandler); };
   window.addEventListener('hashchange', cleanup, { once: true });
   const next = () => {

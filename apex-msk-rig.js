@@ -516,7 +516,9 @@
     var last = performance.now();
     (function loop(now) {
       if (!state.open) return;
-      state.raf = requestAnimationFrame(loop);
+      /* batt: idle rig wakes ~7x/s; playing/dirty resume full rate next wake */
+      if (!state.playing && !state.dirty) { state.raf = setTimeout(function(){ state.raf = requestAnimationFrame(loop); }, 150); }
+      else state.raf = requestAnimationFrame(loop);
       last = now || performance.now();
       if (state.playing && state.session) {
         var sample = state.session.advance(last);

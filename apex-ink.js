@@ -304,7 +304,7 @@
   /* perf: no MutationObserver on the whole DOM (v5.252 freeze lesson) */
   document.addEventListener('click', loop, true);
   document.addEventListener('visibilitychange', loop);
-  setInterval(loop, 1200);
+  setInterval(loop, 4000); /* batt: backstop only */
   sync();
   window.__apexInkApi = { setMode, get mode() { return mode; }, get strokes() { return strokes; }, get key() { return key; } };
 })();

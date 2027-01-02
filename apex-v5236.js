@@ -399,7 +399,7 @@
       if (p.opacity != null && p.opacitySys && A.setLayerOpacity) A.setLayerOpacity(p.opacitySys, p.opacity / 100);
       if (p.labels != null && A.setLabels) A.setLabels(!!p.labels);
     } catch (e) { /* viewer mid-restart */ }
-  }, 900);
+  }, 3000); /* batt: viewer-instance watch backstop */
   function boot() { ensureTools(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.__apexV5236 = { weakSystem: weakSystem, cbcTrainer: cbcTrainer,
