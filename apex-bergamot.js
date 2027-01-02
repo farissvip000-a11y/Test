@@ -219,25 +219,65 @@
   /* Build the translator purely from cached files (offline): patch the
      three relative references (worker script, engine script, wasm) to
      blob URLs of the cached copies, and feed model buffers from cache. */
+  var blobUrls = [];
+  var workerLoadsModel = false; /* patched worker reads model from Cache Storage itself */
   function getTranslator() {
     if (translatorP) return translatorP;
     translatorP = (async function () {
-      var wasmBuf = await cachedBuf('bergamot.wasm');
-      var wasmUrl = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }));
       var engineJs = await cachedText('bergamot-worker.js');
-      var engineUrl = blobUrl(engineJs, 'text/javascript');
+      var engineUrl = blobUrl(engineJs, 'text/javascript'); blobUrls.push(engineUrl);
       var workerJs = await cachedText('translator-worker.js');
+      /* Fariss 2027-01-02 «ترجمة جملة التلفون كلو علق»: the model
+         buffers (35MB) were copied into main-thread memory, kept
+         resident in the backing map, structured-cloned into the
+         worker, then copied again into WASM aligned memory — several
+         full copies plus a 128MB workspace beside PDF/anatomy froze
+         the whole phone. Now the WORKER reads model+wasm straight
+         from Cache Storage; the main thread never holds them. If the
+         pinned library text ever changes, patches miss and the old
+         buffer path still works (workerLoadsModel stays false). */
+      var wasmLine = "const response = await self.fetch(new URL('./bergamot-translator-worker.wasm', self.location));";
+      var wasmPatched = workerJs.indexOf(wasmLine) > -1;
+      if (wasmPatched) {
+        workerJs = workerJs.replace(wasmLine,
+          "const _wc = await caches.open('" + CACHE + "');" +
+          "const response = await _wc.match('bergamot.wasm');" +
+          "if (!response) throw new Error('bergamot.wasm missing from cache');");
+      } else {
+        var wasmBuf = await cachedBuf('bergamot.wasm');
+        var wasmUrl = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }));
+        blobUrls.push(wasmUrl);
+        workerJs = workerJs.replace("new URL('./bergamot-translator-worker.wasm', self.location)", JSON.stringify(wasmUrl));
+      }
+      var loadSig = 'loadTranslationModel({from, to}, buffers) {';
+      workerLoadsModel = workerJs.indexOf(loadSig) > -1;
+      if (workerLoadsModel) {
+        workerJs = workerJs.replace(loadSig,
+          'async loadTranslationModel({from, to}, buffers) {' +
+          'if (!buffers.model || !buffers.model.byteLength) {' +
+          "const _c = await caches.open('" + CACHE + "');" +
+          "const _g = async k => { const r = await _c.match(k); if (!r) throw new Error('model file missing: ' + k); return r.arrayBuffer(); };" +
+          "buffers = { model: await _g('model.bin'), shortlist: await _g('lex.bin'), vocabs: [await _g('vocab.spm')], config: buffers.config };" +
+          '}');
+      }
       workerJs = workerJs
-        .replace("new URL('./bergamot-translator-worker.wasm', self.location)", JSON.stringify(wasmUrl))
         .replace("importScripts('bergamot-translator-worker.js')", 'importScripts(' + JSON.stringify(engineUrl) + ')');
-      var workerUrl = blobUrl(workerJs, 'text/javascript');
+      var workerUrl = blobUrl(workerJs, 'text/javascript'); blobUrls.push(workerUrl);
       var mainJs = await cachedText('translator.js');
       mainJs = mainJs.replace("new URL('./worker/translator-worker.js', import.meta.url)", JSON.stringify(workerUrl));
-      var mod = await import(blobUrl(mainJs, 'text/javascript'));
+      var mainUrl = blobUrl(mainJs, 'text/javascript'); blobUrls.push(mainUrl);
+      var mod = await import(mainUrl);
       var Backing = mod.TranslatorBacking;
       class ApexBacking extends Backing {
         async loadModelRegistery() { return [{ from: 'en', to: 'ar' }]; }
         async loadTranslationModel() {
+          if (workerLoadsModel) {
+            /* Empty buffers: the worker fills them from cache itself,
+               so no 35MB copy ever lives on the main thread. */
+            return { model: new ArrayBuffer(0), shortlist: new ArrayBuffer(0),
+                     vocabs: [new ArrayBuffer(0)],
+                     config: { 'gemm-precision': 'int8shiftAlphaAll' } };
+          }
           var parts = await Promise.all([cachedBuf('model.bin'), cachedBuf('lex.bin'), cachedBuf('vocab.spm')]);
           return { model: parts[0], shortlist: parts[1], vocabs: [parts[2]],
                    config: { 'gemm-precision': 'int8shiftAlphaAll' } };
@@ -253,25 +293,108 @@
     return translatorP;
   }
 
-  var translateQueue = Promise.resolve();
-  function translate(text) {
-    /* One at a time, always the SAME translator/model copy. The old
-       timeout nulled translatorP while the worker was still busy, so
-       the next sentence built a SECOND 35MB model beside the first —
-       that froze Fariss's whole phone. Timeout now only reports;
-       the queue keeps order and memory stays one copy. */
-    var job = translateQueue.then(function () { return translateOnce(text); });
-    translateQueue = job.then(function () {}, function () {});
-    return job;
+  /* Latest-only queue: ONE active job + ONE pending job. Tapping
+     word after word used to stack full sentence translations behind
+     each other, saturating the CPU for minutes — the phone froze
+     even after he stopped tapping. A newer request now supersedes
+     the pending one (rejected with .superseded, UI stays silent). */
+  var activeJob = null, pendingJob = null, idleTimer = null;
+  function supersededError() {
+    var e = new Error('superseded'); e.superseded = true; return e;
   }
-  function translateOnce(text) {
-    return verifyPresent().then(function (ok) {
-      if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
-      return getTranslator();
-    }).then(function (t) {
+  function releaseTranslator() {
+    /* Free the resident model (~200MB with WASM workspace) when idle
+       or wedged, so it never sits beside PDF/anatomy eating RAM.
+       Next tap rebuilds it from cache in about a second. */
+    var p = translatorP; translatorP = null;
+    blobUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} });
+    blobUrls = [];
+    if (p) p.then(function (t) {
+      try { if (t.backing && t.backing.buffers) t.backing.buffers.clear(); } catch (e) {}
+      try { return t.delete(); } catch (e) {}
+    }).catch(function () {});
+  }
+  function armIdleRelease() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () {
+      if (!activeJob && !pendingJob) releaseTranslator();
+    }, 60000);
+  }
+  function translate(text) {
+    clearTimeout(idleTimer);
+    return new Promise(function (resolve, reject) {
+      var job = { text: String(text || ''), resolve: resolve, reject: reject };
+      if (!activeJob) { runJob(job); return; }
+      if (pendingJob) pendingJob.reject(supersededError());
+      pendingJob = job;
+    });
+  }
+  function runJob(job) {
+    activeJob = job;
+    translateChunked(job.text).then(job.resolve, job.reject).then(function () {
+      activeJob = null;
+      if (pendingJob) { var next = pendingJob; pendingJob = null; runJob(next); }
+      else armIdleRelease();
+    });
+  }
+  /* Split long text at sentence boundaries into <=220-char chunks,
+     translated one by one with a breather between: one 2000-char
+     batch made Marian allocate its full workspace at once. */
+  function chunkText(text) {
+    var clean = String(text || '').slice(0, 2000).trim();
+    if (clean.length <= 220) return clean ? [clean] : [];
+    var parts = clean.match(/[^.!?\n]+[.!?\n]*/g) || [clean], chunks = [], cur = '';
+    parts.forEach(function (part) {
+      part = part.trim();
+      while (part.length > 220) {
+        var cut = part.lastIndexOf(' ', 220);
+        if (cut < 80) cut = 220;
+        if (cur) { chunks.push(cur); cur = ''; }
+        chunks.push(part.slice(0, cut).trim());
+        part = part.slice(cut).trim();
+      }
+      if (!part) return;
+      if (cur && (cur.length + 1 + part.length) > 220) { chunks.push(cur); cur = part; }
+      else cur = cur ? cur + ' ' + part : part;
+    });
+    if (cur) chunks.push(cur);
+    return chunks;
+  }
+  function paintFirst() {
+    /* Let the card paint and the tap finish before any heavy work,
+       so the phone never feels stuck on the tap itself. */
+    return new Promise(function (r) {
+      if (window.requestAnimationFrame) {
+        requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(r, 0); }); });
+      } else setTimeout(r, 0);
+    });
+  }
+  async function translateChunked(text) {
+    var chunks = chunkText(text);
+    if (!chunks.length) return '';
+    var ok = await verifyPresent();
+    if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
+    await paintFirst();
+    var out = [];
+    for (var i = 0; i < chunks.length; i++) {
+      out.push(await translateOnce(chunks[i], i === 0));
+      if (i + 1 < chunks.length) await sleep(30); /* worker breather */
+    }
+    return out.join(' ');
+  }
+  function translateOnce(text, first) {
+    return getTranslator().then(function (t) {
       return Promise.race([
-        t.translate({ from: 'en', to: 'ar', text: String(text || '').slice(0, 2000), html: false }),
-        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('انتهت مهلة ترجمة النموذج — أعد المحاولة')); }, 20000); })
+        t.translate({ from: 'en', to: 'ar', text: text, html: false }),
+        new Promise(function (_, reject) {
+          setTimeout(function () {
+            /* A wedged inference must not hold the phone hostage:
+               kill the worker so CPU/RAM are freed immediately.
+               The next tap rebuilds it clean from cache. */
+            releaseTranslator();
+            reject(new Error('انتهت مهلة ترجمة النموذج — أعد المحاولة'));
+          }, first ? 20000 : 10000);
+        })
       ]);
     }).then(function (r) { return r.target.text; });
   }
@@ -333,6 +456,7 @@
         msg.appendChild(d); msg.appendChild(s);
         btn.disabled = false; running = false;
       }).catch(function (err) {
+        if (err && err.superseded) { btn.disabled = false; running = false; return; }
         msg.textContent = 'تعذّرت ترجمة Mozilla: ' + (err && err.message || err) + ' — ترجمة القاموس فوق شغالة.';
         label();
         btn.disabled = false; running = false;
@@ -377,5 +501,5 @@
 
   window.ApexBergamot = { mount: mount, download: download, translate: translate,
                           isDone: isDone, warmup: warmup, verifyPresent: verifyPresent,
-                          totalBytes: TOTAL };
+                          chunkText: chunkText, totalBytes: TOTAL };
 })();

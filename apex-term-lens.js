@@ -1143,6 +1143,7 @@
       }
       el.querySelector('[data-act="card"]').disabled = false;
     }).catch(function (err) {
+      if (err && err.superseded) return; /* newer tap took over */
       if (!el.isConnected) return;
       var h2 = lookup(term) || decompose(term);
       if (h2) {
