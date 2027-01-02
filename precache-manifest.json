@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "72ee47ab9f63ddd91b7cd897d288c1153c53dc4e9baaedf00117df9b61cc1af7",
-  "s": 145565,
-  "gz": 43206,
+  "h": "c8f8f809fbc5bbadd0a5c9ece29f08f6bdcca05f3a3ba69d82bbf38009080efc",
+  "s": 145485,
+  "gz": 43203,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./build.json",
-  "h": "c3da0823b671db94c72ba6b1d63a4bbb8cddee45f043fe4e92fc130fe58d62d6",
-  "s": 42,
-  "gz": 59,
+  "h": "81369888ee3208cc9369b553aa9ac95d0e5bdfb9fde6cff906cab88298ae0e41",
+  "s": 41,
+  "gz": 58,
   "g": "shell"
  },
  {
@@ -1290,9 +1290,9 @@
  },
  {
   "u": "./apex-100-updates.js",
-  "h": "959ea50f51a53436f782a60aa6380c30301efbf6408edf23895477ac664dbac2",
-  "s": 4827,
-  "gz": 2313,
+  "h": "b0ecb6e1b2c77f5662a10786877d21f903a4e1141e958de6feb2f14d09d998a6",
+  "s": 1997,
+  "gz": 995,
   "g": "critical"
  },
  {
