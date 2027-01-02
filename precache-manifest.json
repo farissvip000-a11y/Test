@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "2324bfc4d32e06e7b69a33a14103936b43dc381aaff22f040dea03aed381909a",
+  "h": "1ca27a3de8f819604a1ff7168a9d71862f6f66c600cf3ff97da8748c702836e9",
   "s": 145822,
   "gz": 43275,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "2e8a3536376483656daf8e6627df5e05f20fac6625472bd94ff923cdec39b4a0",
+  "h": "61bab1eacee1c4e17ac4d17da3342dfc89030f4c56d38229e676ea0463326570",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -1227,16 +1227,16 @@
  },
  {
   "u": "./apex-bergamot.js",
-  "h": "ef955ec25d912e709e7420172623275b4f5588ac891322629249ac9d55816cd4",
-  "s": 20707,
-  "gz": 7525,
+  "h": "62ee67401b740821353aa3c4fb3710c0ba1caf90c045e32f24ee4bd4df556c28",
+  "s": 26549,
+  "gz": 9300,
   "g": "critical"
  },
  {
   "u": "./apex-term-lens.js",
-  "h": "0eebdd7504703d66a8f5b42f96bc80d0e3fd2dd762cf45c9f893137a2bbf10fb",
-  "s": 101139,
-  "gz": 31714,
+  "h": "c453a3b6448baab7361d73d8af7d4634923d96aa7f84dd910500404897c0d064",
+  "s": 101206,
+  "gz": 31744,
   "g": "critical"
  },
  {
