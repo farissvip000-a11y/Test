@@ -1421,8 +1421,8 @@ async function render(root) {
   async function wipe() {
     if (!(await confirmDialog(t('erase_warning'))) ) return;
     const m = modal({ title: t('erase_all'), body: h('div', null, h('p', { class: 'mb' }, t('erase_type', { w: 'ERASE' })), h('input', { id: 'wipe_in' })), actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('erase_all'), kind: 'danger', onClick: async () => { if (m.box.querySelector('#wipe_in').value.trim() !== 'ERASE') { toast(t('erase_mismatch'), 'err'); return false; } for (const s of [...DATA_STORES.filter((x) => x !== 'prefs'), 'blobs']) await db.clearStore(s);
-    try { Object.keys(localStorage).filter((k) => /fariss_ai_key|fariss_img_key|apex_social_(session|verifier|queue)/.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
-    for (const extra of ['apex-bridge', 'apex-wb-cache', 'apex-videotr', 'apex-audiolec']) { try { indexedDB.deleteDatabase(extra); } catch (e) { /* ignore */ } } toast(t('erased'), 'ok'); setTimeout(() => location.reload(), 500); } }] });
+    try { Object.keys(localStorage).filter((k) => /fariss_ai_key|fariss_img_key|apex_social_|apex-muse-|apex_muse|token|secret|api[_-]?key|session|verifier|password/i.test(k)).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+    for (const extra of ['apex-bridge', 'apex-wb-cache', 'apex-videotr', 'apex-audiolec']) { try { indexedDB.deleteDatabase(extra); } catch (e) { /* ignore */ } } try { const reg = await navigator.serviceWorker.getRegistration(); const sub = reg && reg.pushManager && await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {} toast(t('erased'), 'ok'); setTimeout(() => location.reload(), 500); } }] });
   }
 }
 

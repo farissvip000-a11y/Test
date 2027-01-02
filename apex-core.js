@@ -314,8 +314,8 @@ async function registerSW() {
         if (!w) return;
         w.postMessage({ type: 'apex-cache-optional', verifyOnly: !autoLargeAllowed });
         w.postMessage({ type: 'apex-cache-anatomy', verifyOnly: !autoLargeAllowed });
-        w.postMessage({ type: 'apex-cache-movement' }); /* .44: movement core resumable background, never blocks update */
-        w.postMessage({ type: 'apex-cache-critical' }); /* .45: all critical resumable background; shell-only activation */
+        w.postMessage({ type: 'apex-cache-movement', verifyOnly: !autoLargeAllowed }); /* P0: no large background bytes on cellular/unknown */
+        w.postMessage({ type: 'apex-cache-critical', verifyOnly: !autoLargeAllowed });
       };
       /* .46 ROOT: background cache downloads fired on every open and saturated Fariss's 2-3KB/s Zain link, starving the update install (.39 stuck through .45). Update check/probe run FIRST; background starts after 90s. */
       setTimeout(sendCacheMsgs, 90000);
