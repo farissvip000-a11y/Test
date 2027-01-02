@@ -232,7 +232,11 @@
                    config: { 'gemm-precision': 'int8shiftAlphaAll' } };
         }
       }
-      return new mod.LatencyOptimisedTranslator({ backing: new ApexBacking({}), pivotLanguage: null, downloadTimeout: 0 });
+      /* Fariss 2027-01-02 root fix: the library expects the backing as the
+       SECOND argument; inside options it was ignored, the default backing
+       fetched the registry from the network, CSP blocked it and offline
+       translation hung forever. */
+      return new mod.LatencyOptimisedTranslator({ pivotLanguage: null, downloadTimeout: 0 }, new ApexBacking({}));
     })();
     translatorP.catch(function () { translatorP = null; });
     return translatorP;
@@ -243,7 +247,11 @@
       if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
       return getTranslator();
     }).then(function (t) {
-      return t.translate({ from: 'en', to: 'ar', text: String(text || ''), html: false });
+      /* Hard timeout: translation must never hang again. */
+      return Promise.race([
+        t.translate({ from: 'en', to: 'ar', text: String(text || ''), html: false }),
+        new Promise(function (_, reject) { setTimeout(function () { translatorP = null; reject(new Error('انتهت مهلة ترجمة النموذج — أعد المحاولة')); }, 20000); })
+      ]);
     }).then(function (r) { return r.target.text; });
   }
 
