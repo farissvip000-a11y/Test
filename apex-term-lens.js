@@ -1206,11 +1206,7 @@
     var prov = providerChoice();
     var el = showCard(
       '<h3>' + esc(term) + '</h3>' +
-      '<div>مصطلح جديد ما في القاموس المحلي. اسأل عنه ويتحفظ عندك للمرات الجاية:</div>' +
-      '<div class="atl-row">' +
-      '<button type="button" class="atl-btn' + (prov === 'muse' ? ' primary' : '') + '" data-prov="muse">اسأل ' + esc(museName()) + '</button>' +
-      '<button type="button" class="atl-btn' + (prov === 'gemini' ? ' primary' : '') + '" data-prov="gemini">اسأل جيمني</button>' +
-      '</div>' +
+      '<div>مصطلح جديد ما في القاموس المحلي.</div>' +
       '<div class="atl-row"><button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button></div>' +
       '<div class="atl-msg" hidden></div>'
     );
