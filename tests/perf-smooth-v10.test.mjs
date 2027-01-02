@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+const b = readFileSync('apex-bergamot.js','utf8');
+const l = readFileSync('apex-library.js','utf8');
+const u = readFileSync('apex-100-updates.js','utf8');
+let n=0; const ok=(c,m)=>{ if(!c) throw new Error(m); n++; };
+ok(!b.includes('hit.clone().arrayBuffer()'),'verify must not copy 40MB');
+ok(b.includes('translateQueue'),'translate serialized');
+ok(!b.includes('translatorP = null; reject'),'timeout must not duplicate model');
+ok(!b.includes('scheduleWarm'),'no boot warmup');
+ok(l.indexOf('el.insertBefore(canvas, el._hl);') < l.indexOf("tdiv = h('div', { class: 'textLayer' });"),'canvas before text layer');
+ok(l.includes("rootMargin: '250% 0px'"),'pdf pre-render ahead');
+ok(!u.includes('MutationObserver'),'no DOM observer lag');
+console.log('perf-smooth PASS',n);

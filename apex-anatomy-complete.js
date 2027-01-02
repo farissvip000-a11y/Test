@@ -535,6 +535,6 @@
     group.appendChild(box);
     mounted = box;
   }
-  setInterval(mount, 1200);
+  setInterval(function(){ if(!document.hidden) mount(); }, 2500);
   mount();
 })();

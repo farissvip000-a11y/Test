@@ -24,8 +24,8 @@ ok(bg.includes('if (isDone()) { run(); }'), 'mount auto-runs when model download
 ok(bg.includes('onDownloaded') && lens.includes('function () { openLens(term); }'),
    'download completion immediately retranslates with model');
 // Warmup so first tap is instant; only when already downloaded.
-ok(bg.includes('function warmup') && bg.includes('requestIdleCallback'),
-   'idle warmup after download');
+ok(bg.includes('function warmup') && !bg.includes('scheduleWarm'),
+   'no boot warmup (phone freeze fix 2027-01-02)');
 ok(!/warmup[\s\S]{0,200}download\(/.test(bg.split('function warmup')[1] || ''),
    'warmup never downloads');
 ok(bg.includes('warmup: warmup'), 'warmup exported');

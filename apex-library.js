@@ -5278,7 +5278,7 @@ async function openSheets(docId, anchor = 0) {
 
 // Recently drawn pages kept as bitmaps (LRU): scrolling back shows them instantly instead of decoding the page again.
 const pageCacheStore = new Map();
-const PAGE_CACHE_MAX = 6;
+const PAGE_CACHE_MAX = 14;
 function cachePut(key, bmp) { const old = pageCacheStore.get(key); if (old) old.close?.(); pageCacheStore.delete(key); pageCacheStore.set(key, bmp); while (pageCacheStore.size > PAGE_CACHE_MAX) { const [k, b] = pageCacheStore.entries().next().value; pageCacheStore.delete(k); b.close?.(); } }
 function apexSave(blob, name) {
   const u = URL.createObjectURL(blob), a = document.createElement('a');
@@ -5472,7 +5472,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
       const vp = page.getViewport({ scale: sc });
       // Full-resolution rendering: never below 2x (crisp on 1x screens too), never capped at 2x on 3x phones.
       // Full quality on every device: never below 2x.
-      let dpr = window.APEX_LITE ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.max(window.devicePixelRatio || 1, 2); dpr = Math.min(dpr, Math.sqrt((window.APEX_LITE ? 6000000 : MAX_PIXELS) / Math.max(1, vp.width * vp.height))); // v5.416 lite PDF canvas budget
+      let dpr = Math.min(window.devicePixelRatio || 1, window.APEX_LITE ? 1.5 : 2); dpr = Math.min(dpr, Math.sqrt((window.APEX_LITE ? 4000000 : 8000000) / Math.max(1, vp.width * vp.height))); // smooth-scroll budget: smaller canvas = faster paint, still sharp
       const key = `${n}|${sc.toFixed(3)}|${dpr.toFixed(2)}`, hit = pageCache.get(key);
       const canvas = h('canvas'); canvas.width = Math.max(1, Math.floor(vp.width * dpr)); canvas.height = Math.max(1, Math.floor(vp.height * dpr));
       canvas.style.cssText = 'display:block;width:100%;height:100%';
@@ -5482,6 +5482,11 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
         el._task = rt; await rt.promise;
       }
       if (destroyed || el._gen !== gen) { canvas.width = 0; canvas.height = 0; return; }
+      /* Fariss 2027-01-02: fast scroll = white pages, text later.
+         Root: the finished canvas was only inserted AFTER the text
+         layer rendered. Show the page image NOW; text layer follows. */
+      for (const c of [...el.children]) { if (c.tagName === 'CANVAS' && c !== canvas) { c.width = 0; c.height = 0; c.remove(); } }
+      el.insertBefore(canvas, el._hl);
       if (!hit) { try { cachePut(key, await createImageBitmap(canvas)); } catch (e) { /* cache is optional */ } }
       tdiv = h('div', { class: 'textLayer' });
       tdiv.style.cssText = `visibility:hidden;inset:auto;left:0;top:0;width:${vp.width}px;height:${vp.height}px`;
@@ -5494,7 +5499,6 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
       if (doc?.id) { const rec = await db.kvGet(OCR_STORE, ocrKey(doc.id, n), null); if (rec && rec.words && rec.words.length && !destroyed && el._gen === gen) { const layer = h('div', { class: 'ocr-layer' }); tdiv.append(layer); layoutOcr(layer, rec.words, vp.width, vp.height); } }
       // atomic swap: drop the previous canvas / text layer only now that the new ones are ready
       for (const c of [...el.children]) { if (c === canvas || c === tdiv || c === el._hl || c === el._sl || c.classList?.contains('ink-layer')) continue; if (c.tagName === 'CANVAS') { c.width = 0; c.height = 0; c.remove(); } else if (c.classList.contains('textLayer')) c.remove(); }
-      el.insertBefore(canvas, el._hl);
       el._rs = sc; const r = scaleNow() / sc; tdiv.style.transform = Math.abs(r - 1) < 1e-4 ? '' : `scale(${r})`; tdiv.style.visibility = '';
       el._hl.style.display = ''; fillHl(n);
       ink.attach(el, n);
@@ -5508,7 +5512,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const visible = new Set(); let busyZoom = false; let refT = 0; let observed = false;
   const io = new IntersectionObserver((entries) => {
     for (const en of entries) { const n = Number(en.target.dataset.n); if (en.isIntersecting) { visible.add(n); if (!busyZoom) renderPage(n); } else { visible.delete(n); release(en.target); } }
-  }, { root: scroller, rootMargin: ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) ? '50% 0px' : '120% 0px' });
+  }, { root: scroller, rootMargin: '250% 0px' });
   // Live OCR overlay: a page finished in the background appears over
   // the original text immediately, without re-rendering the page.
   const onOcrSaved = (e) => {

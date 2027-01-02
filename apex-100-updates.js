@@ -21,9 +21,7 @@ function loadBatch(b,cb){
   document.head.appendChild(s);
 }
 function render(){var old=document.getElementById('apex-real100-card');if(old)old.remove();}
-var mo=null;
 function start(){render();
-  if(window.MutationObserver&&!mo){var v=document.getElementById('view');if(v){mo=new MutationObserver(render);mo.observe(v,{childList:true});}}
   window.addEventListener('hashchange',render);
   setTimeout(function(){loadBatch(BATCHES[0],function(ok){var o=window[BATCHES[0].g];if(ok&&o&&o.applyAll&&!o.__applied){o.__applied=true;try{o.applyAll();}catch(e){}}});loadBatch(BATCHES[6],function(){});},3000);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

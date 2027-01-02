@@ -44,12 +44,23 @@
   var missingBytes = 0;
   function flagDone() { try { return localStorage.getItem(DONE_KEY) === '1'; } catch (e) { return false; } }
   function isDone() { return flagDone() && verified !== false; }
-  async function verifyPresent() {
+  var verifyP = null;
+  function verifyPresent() {
+    /* Fariss 2027-01-02: two sentences froze the whole phone. Root:
+       this copied all 40.9MB through arrayBuffer() on EVERY card open
+       and EVERY translate, on the main thread. Now: blob().size only
+       (no copy), verified once per session, promise shared. */
+    if (verifyP) return verifyP;
+    verifyP = verifyPresentOnce();
+    verifyP.then(function (ok) { if (!ok) verifyP = null; }, function () { verifyP = null; });
+    return verifyP;
+  }
+  async function verifyPresentOnce() {
     try {
       var cache = await caches.open(CACHE), missing = 0;
       for (var i = 0; i < FILES.length; i++) {
         var f = FILES[i], hit = await cache.match(f.key);
-        if (!hit || (await hit.clone().arrayBuffer()).byteLength !== f.size) missing += f.size;
+        if (!hit || (await hit.blob()).size !== f.size) missing += f.size;
       }
       missingBytes = missing;
       verified = missing === 0;
@@ -129,13 +140,13 @@
       for (var i = 0; i < FILES.length; i++) {
         var f = FILES[i], st = { file: f, whole: false, parts: {} };
         var hit = await cache.match(f.key);
-        if (hit && (await hit.clone().arrayBuffer()).byteLength === f.size) {
+        if (hit && (await hit.blob()).size === f.size) {
           st.whole = true; saved += f.size;
         } else {
           if (hit) await cache.delete(f.key);
           for (var j = 0; j < partCount(f); j++) {
             var ph = await cache.match(partKey(f, j));
-            if (ph && (await ph.clone().arrayBuffer()).byteLength === partSize(f, j)) {
+            if (ph && (await ph.blob()).size === partSize(f, j)) {
               st.parts[j] = true; saved += partSize(f, j);
             } else if (ph) await cache.delete(partKey(f, j));
           }
@@ -242,15 +253,25 @@
     return translatorP;
   }
 
+  var translateQueue = Promise.resolve();
   function translate(text) {
+    /* One at a time, always the SAME translator/model copy. The old
+       timeout nulled translatorP while the worker was still busy, so
+       the next sentence built a SECOND 35MB model beside the first —
+       that froze Fariss's whole phone. Timeout now only reports;
+       the queue keeps order and memory stays one copy. */
+    var job = translateQueue.then(function () { return translateOnce(text); });
+    translateQueue = job.then(function () {}, function () {});
+    return job;
+  }
+  function translateOnce(text) {
     return verifyPresent().then(function (ok) {
       if (!ok) throw new Error('ملف النموذج غير موجود على الجهاز — اضغط زر إكمال تحميل Mozilla ويكمل الناقص فقط');
       return getTranslator();
     }).then(function (t) {
-      /* Hard timeout: translation must never hang again. */
       return Promise.race([
-        t.translate({ from: 'en', to: 'ar', text: String(text || ''), html: false }),
-        new Promise(function (_, reject) { setTimeout(function () { translatorP = null; reject(new Error('انتهت مهلة ترجمة النموذج — أعد المحاولة')); }, 20000); })
+        t.translate({ from: 'en', to: 'ar', text: String(text || '').slice(0, 2000), html: false }),
+        new Promise(function (_, reject) { setTimeout(function () { reject(new Error('انتهت مهلة ترجمة النموذج — أعد المحاولة')); }, 20000); })
       ]);
     }).then(function (r) { return r.target.text; });
   }
@@ -266,15 +287,9 @@
       return getTranslator().then(function () { return true; });
     }).catch(function () { return false; });
   }
-  if (flagDone()) {
-    verifyPresent();
-    var scheduleWarm = function () {
-      if (window.requestIdleCallback) window.requestIdleCallback(function () { warmup(); }, { timeout: 8000 });
-      else setTimeout(warmup, 3000);
-    };
-    if (document.readyState === 'complete') scheduleWarm();
-    else window.addEventListener('load', scheduleWarm);
-  }
+  /* No automatic boot warmup: loading the 35MB model in the
+     background made the whole phone lag after opening (Fariss
+     2027-01-02). The model loads once, on first translation tap. */
 
   /* UI block mounted inside the term-lens card. When the model is
      already downloaded this auto-runs immediately (no press); the
@@ -304,7 +319,9 @@
           : '⬇️ تحميل نموذج Mozilla مرة واحدة (' + mb(TOTAL) + 'MB)';
     }
     label();
+    var running = false;
     var run = function () {
+      if (running) return; running = true;
       btn.disabled = true;
       msg.hidden = false; msg.textContent = 'جاري الترجمة بنموذج Mozilla فوراً على جهازك…';
       translate(text).then(function (ar) {
@@ -314,11 +331,11 @@
         var s = document.createElement('div');
         s.className = 'atl-src'; s.textContent = 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت';
         msg.appendChild(d); msg.appendChild(s);
-        btn.disabled = false;
+        btn.disabled = false; running = false;
       }).catch(function (err) {
         msg.textContent = 'تعذّرت ترجمة Mozilla: ' + (err && err.message || err) + ' — ترجمة القاموس فوق شغالة.';
         label();
-        btn.disabled = false;
+        btn.disabled = false; running = false;
       });
     };
     /* Model already on device: translate NOW, no press needed — but
